@@ -14,6 +14,7 @@ const { errorHandler } = require("./src/middleware/errorHandler");
 const authRoutes = require("./src/routes/auth");
 const publicRoutes = require("./src/routes/public");
 const materialsRoutes = require("./src/routes/materials");
+const universitiesManageRoutes = require("./src/routes/universities");
 const adminRoutes = require("./src/routes/admin");
 
 const app = express();
@@ -75,6 +76,7 @@ app.use("/api", apiLimiter);
 app.use("/api/auth", authRoutes);
 app.use("/api", publicRoutes);
 app.use("/api/materials", materialsRoutes);
+app.use("/api/manage/universities", universitiesManageRoutes);
 app.use("/api/admin", adminRoutes);
 
 // Friendly shortcut route for admin panel
