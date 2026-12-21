@@ -8,6 +8,7 @@ const rateLimit = require("express-rate-limit");
 
 const { connectDB } = require("./src/config/db");
 const { attachUserIfPresent } = require("./src/middleware/auth");
+const { maintenanceMiddleware } = require("./src/middleware/maintenance");
 const { trafficLoggerMiddleware } = require("./src/middleware/trafficLogger");
 const { errorHandler } = require("./src/middleware/errorHandler");
 
@@ -67,6 +68,9 @@ const apiLimiter = rateLimit({
   message: { error: "Too many requests. Please slow down." }
 });
 
+// Maintenance mode guard (allows admins, /admin, /403, /maintenance, auth & static assets)
+app.use(maintenanceMiddleware);
+
 // Traffic logger (non-blocking, skips static assets & /api & /admin)
 app.use(trafficLoggerMiddleware);
 
@@ -79,9 +83,15 @@ app.use("/api/materials", materialsRoutes);
 app.use("/api/manage/universities", universitiesManageRoutes);
 app.use("/api/admin", adminRoutes);
 
-// Friendly shortcut route for admin panel
+// Friendly shortcut routes
 app.get(["/admin", "/admin/"], (_req, res) => {
   return res.sendFile(path.join(__dirname, "public", "admin.html"));
+});
+app.get(["/403", "/403.html"], (_req, res) => {
+  return res.status(403).sendFile(path.join(__dirname, "public", "403.html"));
+});
+app.get(["/maintenance", "/maintenance.html"], (_req, res) => {
+  return res.status(503).sendFile(path.join(__dirname, "public", "maintenance.html"));
 });
 
 // Serve static frontend strictly from public/ (never expose src/, .env, package.json, etc.)

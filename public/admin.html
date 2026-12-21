@@ -88,6 +88,7 @@
       <header class="topbar">
         <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">&#9776;</button>
         <h2 id="pageTitle">Overview</h2>
+        <span id="maintBadge" class="badge red" hidden>MAINTENANCE ON</span>
         <div class="topbar-actions">
           <a href="/" target="_blank" rel="noopener" class="btn secondary sm">View Site &#8599;</a>
           <button type="button" class="btn primary sm" id="quickAddMaterialBtn">+ Upload Material</button>
@@ -355,6 +356,37 @@
                 <input type="url" id="setTelegramUrl">
               </label>
             </div>
+
+            <div class="setting-row">
+              <div>
+                <strong>Maintenance Mode</strong>
+                <p class="muted sm-text">Temporarily shows a 503 Maintenance page to public visitors. Logged-in Admins and /admin remain accessible.</p>
+              </div>
+              <input type="checkbox" id="setMaintEnabled" class="toggle">
+            </div>
+
+            <div class="form-grid two">
+              <label class="field">
+                <span>Maintenance Title</span>
+                <input type="text" id="setMaintTitle" placeholder="We'll be right back!">
+              </label>
+              <label class="field">
+                <span>Estimated Return / ETA (optional)</span>
+                <input type="text" id="setMaintEta" placeholder="e.g. Today at 6:00 PM IST">
+              </label>
+            </div>
+
+            <label class="field">
+              <span>Maintenance Message</span>
+              <textarea id="setMaintMessage" rows="2"></textarea>
+            </label>
+
+            <div class="row-actions" style="flex-wrap:wrap;">
+              <a href="/maintenance" target="_blank" rel="noopener" class="btn secondary sm">Preview Maintenance Page &#8599;</a>
+              <a href="/403" target="_blank" rel="noopener" class="btn secondary sm">Preview 403 Page &#8599;</a>
+            </div>
+
+            <hr class="divider">
 
             <div class="form-actions">
               <button type="submit" class="btn primary">Save Settings</button>

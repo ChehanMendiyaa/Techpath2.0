@@ -123,6 +123,9 @@
     });
 
     switchTab(user.role === "admin" ? "overview" : "materials");
+    api("/api/settings/public")
+      .then((s) => { $("#maintBadge").hidden = !s.maintenanceEnabled; })
+      .catch(() => {});
   }
 
   async function checkSession() {
@@ -943,6 +946,11 @@
       $("#setNotifLinkText").value = settings.notificationLinkText || "";
       $("#setNotifUrl").value = settings.notificationUrl || "";
       $("#setTelegramUrl").value = settings.telegramUrl || "";
+      $("#setMaintEnabled").checked = Boolean(settings.maintenanceEnabled);
+      $("#setMaintTitle").value = settings.maintenanceTitle || "";
+      $("#setMaintEta").value = settings.maintenanceEta || "";
+      $("#setMaintMessage").value = settings.maintenanceMessage || "";
+      $("#maintBadge").hidden = !settings.maintenanceEnabled;
     } catch (err) {
       toast(err.message, "error");
     }
@@ -963,9 +971,14 @@
           notificationText: $("#setNotifText").value.trim(),
           notificationLinkText: $("#setNotifLinkText").value.trim(),
           notificationUrl: $("#setNotifUrl").value.trim(),
-          telegramUrl: $("#setTelegramUrl").value.trim()
+          telegramUrl: $("#setTelegramUrl").value.trim(),
+          maintenanceEnabled: $("#setMaintEnabled").checked,
+          maintenanceTitle: $("#setMaintTitle").value.trim(),
+          maintenanceEta: $("#setMaintEta").value.trim(),
+          maintenanceMessage: $("#setMaintMessage").value.trim()
         })
       });
+      $("#maintBadge").hidden = !$("#setMaintEnabled").checked;
       toast("Settings saved!", "success");
     } catch (err) {
       toast(err.message, "error");
