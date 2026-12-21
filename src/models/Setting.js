@@ -70,6 +70,64 @@ const settingSchema = new mongoose.Schema(
     maintenanceEta: {
       type: String,
       default: ""
+    },
+    heroEyebrow: {
+      type: String,
+      default: "Built for Sri Lankan A/L Technology students"
+    },
+    heroSubtitle: {
+      type: String,
+      default: "Past papers, textbooks, teachers' guides and model papers in one focused place. Less searching. More learning."
+    },
+    tickerItems: {
+      type: [String],
+      default: ["PAST PAPERS", "TEXTBOOKS", "TEACHERS' GUIDES", "MODEL PAPERS"]
+    },
+    studySteps: {
+      type: [
+        {
+          number: String,
+          title: String,
+          description: String
+        }
+      ],
+      default: [
+        {
+          number: "01",
+          title: "Learn the concept",
+          description: "Start with the textbook and teachers' guide. Build the foundation before memorising."
+        },
+        {
+          number: "02",
+          title: "Test yourself",
+          description: "Complete a past or model paper under timed exam conditions."
+        },
+        {
+          number: "03",
+          title: "Fix the gaps",
+          description: "Mark honestly, revisit weak areas and repeat until the method feels natural."
+        }
+      ]
+    },
+    quotePrefix: {
+      type: String,
+      default: "Small steps. Clear focus."
+    },
+    quoteHighlight: {
+      type: String,
+      default: "Big results."
+    },
+    footerTagline: {
+      type: String,
+      default: "Resources for the next generation of Sri Lankan technology students."
+    },
+    footerCredit: {
+      type: String,
+      default: "TechPath. Made for A/L students."
+    },
+    showUniversityCard: {
+      type: Boolean,
+      default: true
     }
   },
   { timestamps: true }

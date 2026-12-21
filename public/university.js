@@ -2,7 +2,9 @@ const { escapeHtml, safeUrl, addTilt, initCommonUI } = window.TechPath;
 const { observer } = initCommonUI();
 
 const params = new URLSearchParams(window.location.search);
-const selectedUniCode = params.get("uni");
+const pathMatch = window.location.pathname.match(/^\/universities\/([^/]+)\/?$/i);
+const codeFromPath = pathMatch ? decodeURIComponent(pathMatch[1]) : "";
+const selectedUniCode = params.get("uni") || codeFromPath;
 
 const listView = document.querySelector("#listView");
 const detailView = document.querySelector("#detailView");
@@ -102,7 +104,7 @@ async function loadUniversityList() {
 
     document.querySelectorAll("[data-uni]").forEach((card) => {
       card.addEventListener("click", () => {
-        window.location.href = `university.html?uni=${encodeURIComponent(card.dataset.uni)}`;
+        window.location.href = `/universities/${encodeURIComponent(card.dataset.uni)}`;
       });
     });
 

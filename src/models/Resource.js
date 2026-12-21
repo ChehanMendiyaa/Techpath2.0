@@ -1,25 +1,5 @@
 const mongoose = require("mongoose");
 
-const RESOURCE_TYPES = [
-  "Past Paper",
-  "Textbook",
-  "Teachers' Guide",
-  "Model Paper",
-  "Question-wise Paper",
-  "Province Paper",
-  "Extra Notes"
-];
-
-const SUBJECTS = [
-  "Engineering Technology",
-  "Science for Technology",
-  "Information & Communication Technology",
-  "Bio Systems Technology",
-  "Agricultural Science"
-];
-
-const MEDIUMS = ["Sinhala", "English", "Tamil"];
-
 const resourceSchema = new mongoose.Schema(
   {
     title: {
@@ -31,13 +11,15 @@ const resourceSchema = new mongoose.Schema(
     type: {
       type: String,
       required: true,
-      enum: RESOURCE_TYPES,
+      trim: true,
+      maxlength: 60,
       index: true
     },
     subject: {
       type: String,
       required: true,
-      enum: SUBJECTS,
+      trim: true,
+      maxlength: 100,
       index: true
     },
     year: {
@@ -50,7 +32,8 @@ const resourceSchema = new mongoose.Schema(
     medium: {
       type: String,
       required: true,
-      enum: MEDIUMS,
+      trim: true,
+      maxlength: 40,
       default: "Sinhala",
       index: true
     },
@@ -94,8 +77,5 @@ resourceSchema.index({ title: "text", subject: "text", type: "text", medium: "te
 resourceSchema.index({ subject: 1, type: 1, medium: 1, year: -1 });
 
 module.exports = {
-  Resource: mongoose.model("Resource", resourceSchema),
-  RESOURCE_TYPES,
-  SUBJECTS,
-  MEDIUMS
+  Resource: mongoose.model("Resource", resourceSchema)
 };

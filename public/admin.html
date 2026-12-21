@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="/admin.css">
 </head>
 <body>
   <!-- LOGIN VIEW -->
@@ -39,6 +39,7 @@
 
   <!-- APP VIEW -->
   <div id="appView" class="admin-shell" hidden>
+    <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-top">
         <a href="/" class="brand-row" target="_blank" rel="noopener">
@@ -175,7 +176,7 @@
                 <button type="button" class="btn secondary sm" id="trafficRefreshBtn">Refresh</button>
               </div>
               <div class="table-wrap">
-                <table class="data-table" id="trafficTable"></table>
+                <table class="data-table wide" id="trafficTable"></table>
               </div>
               <div class="pagination-row" id="trafficPagination"></div>
             </div>
@@ -195,7 +196,7 @@
             <div class="card">
               <div class="card-head"><h3>Unique Visitor IPs</h3></div>
               <div class="table-wrap">
-                <table class="data-table" id="uniqueIpsTable"></table>
+                <table class="data-table wide" id="uniqueIpsTable"></table>
               </div>
             </div>
           </div>
@@ -221,27 +222,12 @@
             <input type="search" id="matSearch" placeholder="Search title, subject, URL...">
             <select id="matSubject">
               <option value="All">All subjects</option>
-              <option>Engineering Technology</option>
-              <option>Science for Technology</option>
-              <option>Information & Communication Technology</option>
-              <option>Bio Systems Technology</option>
-              <option>Agricultural Science</option>
             </select>
             <select id="matType">
               <option value="All">All types</option>
-              <option>Past Paper</option>
-              <option>Textbook</option>
-              <option>Teachers' Guide</option>
-              <option>Model Paper</option>
-              <option>Question-wise Paper</option>
-              <option>Province Paper</option>
-              <option>Extra Notes</option>
             </select>
             <select id="matMedium">
               <option value="All">All mediums</option>
-              <option>Sinhala</option>
-              <option>English</option>
-              <option>Tamil</option>
             </select>
             <label class="checkbox-inline"><input type="checkbox" id="matMine"> My uploads only</label>
             <button type="button" class="btn primary sm" id="addMaterialBtn">+ Add Material</button>
@@ -251,7 +237,7 @@
               <h3>Study Materials (<span id="matTotal">0</span>)</h3>
             </div>
             <div class="table-wrap">
-              <table class="data-table" id="materialsTable"></table>
+              <table class="data-table wide" id="materialsTable"></table>
             </div>
             <div class="pagination-row" id="materialsPagination"></div>
           </div>
@@ -265,7 +251,7 @@
               <button type="button" class="btn primary sm" id="addUniBtn">+ Add University</button>
             </div>
             <div class="table-wrap">
-              <table class="data-table" id="universitiesTable"></table>
+              <table class="data-table wide" id="universitiesTable"></table>
             </div>
           </div>
         </section>
@@ -281,7 +267,7 @@
               <button type="button" class="btn primary sm" id="addUserBtn">+ Create User</button>
             </div>
             <div class="table-wrap">
-              <table class="data-table" id="usersTable"></table>
+              <table class="data-table wide" id="usersTable"></table>
             </div>
           </div>
         </section>
@@ -432,6 +418,6 @@
 
   <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
-  <script src="admin.js"></script>
+  <script src="/admin.js"></script>
 </body>
 </html>

@@ -1,18 +1,33 @@
 const express = require("express");
-const { Resource, RESOURCE_TYPES, SUBJECTS, MEDIUMS } = require("../models/Resource");
+const { Resource } = require("../models/Resource");
 const University = require("../models/University");
+const Subject = require("../models/Subject");
+const ResourceType = require("../models/ResourceType");
+const Medium = require("../models/Medium");
 const { logTrafficEvent } = require("../middleware/trafficLogger");
 const { getCachedSettings } = require("../utils/settingsCache");
 const { escapeRegex, isValidObjectId } = require("../utils/validate");
 
 const router = express.Router();
 
-// Metadata & global counts
+// Metadata & global counts (100% loaded from MongoDB)
 router.get("/meta", async (_req, res, next) => {
   try {
-    const [totalResources, totalUniversities, mediums, years, subjectCounts] = await Promise.all([
+    const [
+      totalResources,
+      totalUniversities,
+      subjectDocs,
+      typeDocs,
+      mediumDocs,
+      activeMediums,
+      years,
+      subjectCounts
+    ] = await Promise.all([
       Resource.countDocuments({ isPublished: true }),
       University.countDocuments({ isPublished: true }),
+      Subject.find({ isPublished: true }).sort({ order: 1, name: 1 }).lean(),
+      ResourceType.find({ isActive: true }).sort({ order: 1, name: 1 }).lean(),
+      Medium.find({ isActive: true }).sort({ order: 1, name: 1 }).lean(),
       Resource.distinct("medium", { isPublished: true }),
       Resource.distinct("year", { isPublished: true, year: { $ne: null } }),
       Resource.aggregate([
@@ -23,10 +38,22 @@ router.get("/meta", async (_req, res, next) => {
 
     const sortedYears = years.filter(Boolean).sort((a, b) => a - b);
     return res.json({
-      types: RESOURCE_TYPES,
-      subjects: SUBJECTS,
-      mediums: MEDIUMS,
-      activeMediums: mediums.sort(),
+      subjects: subjectDocs.map((s) => ({
+        name: s.name,
+        code: s.code,
+        slug: s.slug,
+        displayLines: s.displayLines,
+        icon: s.icon,
+        colorClass: s.colorClass,
+        description: s.description
+      })),
+      types: typeDocs.map((t) => ({
+        name: t.name,
+        label: t.label,
+        cssClass: t.cssClass
+      })),
+      mediums: mediumDocs.map((m) => m.name),
+      activeMediums: activeMediums.sort(),
       minYear: sortedYears[0] || null,
       maxYear: sortedYears[sortedYears.length - 1] || null,
       totalResources,
@@ -54,7 +81,16 @@ router.get("/settings/public", async (_req, res, next) => {
       maintenanceEnabled: Boolean(s.maintenanceEnabled),
       maintenanceTitle: s.maintenanceTitle,
       maintenanceMessage: s.maintenanceMessage,
-      maintenanceEta: s.maintenanceEta || ""
+      maintenanceEta: s.maintenanceEta || "",
+      heroEyebrow: s.heroEyebrow,
+      heroSubtitle: s.heroSubtitle,
+      tickerItems: s.tickerItems || [],
+      studySteps: s.studySteps || [],
+      quotePrefix: s.quotePrefix,
+      quoteHighlight: s.quoteHighlight,
+      footerTagline: s.footerTagline,
+      footerCredit: s.footerCredit,
+      showUniversityCard: s.showUniversityCard !== false
     });
   } catch (err) {
     return next(err);
