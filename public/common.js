@@ -1,35 +1,57 @@
-// Shared helpers for TechPath public pages
+// Shared helpers for TechPath public pages (all catalog/content loaded dynamically from MongoDB API)
 window.TechPath = (function () {
-  const subjectCodes = {
-    "Engineering Technology": "ET",
-    "Science for Technology": "SFT",
-    "Information & Communication Technology": "ICT",
-    "Bio Systems Technology": "BST",
-    "Agricultural Science": "AGRI"
+  let metaPromise = null;
+  let settingsPromise = null;
+  let metaData = { subjects: [], types: [], mediums: [], subjectCounts: {} };
+
+  function loadMeta() {
+    if (!metaPromise) {
+      metaPromise = fetch("/api/meta")
+        .then((res) => (res.ok ? res.json() : Promise.reject(new Error("Failed to load metadata"))))
+        .then((data) => {
+          metaData = {
+            subjects: Array.isArray(data.subjects) ? data.subjects : [],
+            types: Array.isArray(data.types) ? data.types : [],
+            mediums: Array.isArray(data.mediums) ? data.mediums : [],
+            activeMediums: Array.isArray(data.activeMediums) ? data.activeMediums : [],
+            minYear: data.minYear || null,
+            maxYear: data.maxYear || null,
+            totalResources: data.totalResources ?? 0,
+            totalUniversities: data.totalUniversities ?? 0,
+            subjectCounts: data.subjectCounts || {}
+          };
+          return metaData;
+        })
+        .catch(() => metaData);
+    }
+    return metaPromise;
+  }
+
+  function loadPublicSettings() {
+    if (!settingsPromise) {
+      settingsPromise = fetch("/api/settings/public")
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null);
+    }
+    return settingsPromise;
+  }
+
+  function getSubjectByNameOrSlug(val) {
+    if (!val) return null;
+    const lower = String(val).toLowerCase();
+    return (
+      metaData.subjects.find(
+        (s) => s.name === val || s.slug === lower || s.code.toLowerCase() === lower
+      ) || null
+    );
+  }
+
+  const subjectCode = (subjectName) => getSubjectByNameOrSlug(subjectName)?.code || "TECH";
+  const subjectSlug = (subjectName) => getSubjectByNameOrSlug(subjectName)?.slug || "";
+  const typeClass = (typeName) => {
+    const found = metaData.types.find((t) => t.name === typeName);
+    return found ? found.cssClass : "paper";
   };
-
-  const typeClass = {
-    "Past Paper": "paper",
-    "Textbook": "book",
-    "Teachers' Guide": "guide",
-    "Model Paper": "model",
-    "Question-wise Paper": "question",
-    "Province Paper": "province",
-    "Extra Notes": "notes"
-  };
-
-  const allowedTypes = [
-    "All",
-    "Past Paper",
-    "Textbook",
-    "Teachers' Guide",
-    "Model Paper",
-    "Question-wise Paper",
-    "Province Paper",
-    "Extra Notes"
-  ];
-
-  const subjectCode = (subject) => subjectCodes[subject] || "TECH";
 
   function escapeHtml(value) {
     return String(value ?? "")
@@ -50,7 +72,7 @@ window.TechPath = (function () {
   }
 
   function renderResourceCard(item, index = 0) {
-    const cls = typeClass[item.type] || "paper";
+    const cls = typeClass(item.type);
     const code = subjectCode(item.subject);
     const delay = Math.min(index, 12) * 45;
     const href = item._id ? `/api/resources/${encodeURIComponent(item._id)}/open` : safeUrl(item.driveUrl);
@@ -62,10 +84,10 @@ window.TechPath = (function () {
     return `
       <article class="resource-card" style="--delay:${delay}ms">
         <div class="resource-card-top">
-          <span class="resource-type ${cls}">${escapeHtml(item.type)}</span>
+          <span class="resource-type ${escapeHtml(cls)}">${escapeHtml(item.type)}</span>
           <span class="subject-code">${escapeHtml(code)}</span>
         </div>
-        <div class="file-art ${cls}">
+        <div class="file-art ${escapeHtml(cls)}">
           <span>${escapeHtml(item.year || "")}</span>
           <b>${escapeHtml(code)}</b>
           <i></i>
@@ -179,76 +201,74 @@ window.TechPath = (function () {
     );
     document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
 
-    // Apply public settings (notification banner + privacy notice)
     applyPublicSettings();
-
     return { observer };
   }
 
   async function applyPublicSettings() {
-    try {
-      const res = await fetch("/api/settings/public");
-      if (!res.ok) return;
-      const settings = await res.json();
+    const settings = await loadPublicSettings();
+    if (!settings) return;
 
-      // Update notification banner on pages that include it
-      const notif = document.querySelector("#notification");
-      if (notif) {
-        if (!settings.notificationEnabled || sessionStorage.getItem("tp_notif_dismissed") === "1") {
-          notif.hidden = true;
-        } else {
-          const textEl = notif.querySelector(".notif-text");
-          const linkEl = notif.querySelector(".notif-link");
-          const closeBtn = notif.querySelector(".notif-close");
-          if (textEl) textEl.textContent = settings.notificationText || "";
-          if (linkEl) {
-            linkEl.textContent = settings.notificationLinkText || "Join Now";
-            linkEl.href = safeUrl(settings.notificationUrl);
-          }
-          if (closeBtn) {
-            closeBtn.onclick = () => {
-              notif.hidden = true;
-              sessionStorage.setItem("tp_notif_dismissed", "1");
-            };
-          }
-          notif.hidden = false;
+    const notif = document.querySelector("#notification");
+    if (notif) {
+      if (!settings.notificationEnabled || sessionStorage.getItem("tp_notif_dismissed") === "1") {
+        notif.hidden = true;
+      } else {
+        const textEl = notif.querySelector(".notif-text");
+        const linkEl = notif.querySelector(".notif-link");
+        const closeBtn = notif.querySelector(".notif-close");
+        if (textEl) textEl.textContent = settings.notificationText || "";
+        if (linkEl) {
+          linkEl.textContent = settings.notificationLinkText || "Join Now";
+          linkEl.href = safeUrl(settings.notificationUrl);
         }
+        if (closeBtn) {
+          closeBtn.onclick = () => {
+            notif.hidden = true;
+            sessionStorage.setItem("tp_notif_dismissed", "1");
+          };
+        }
+        notif.hidden = false;
       }
+    }
 
-      // Update Telegram floating button URL
-      const tgBtn = document.querySelector(".telegram-toggle");
-      if (tgBtn && settings.telegramUrl) {
-        tgBtn.href = safeUrl(settings.telegramUrl);
-      }
+    const tgBtn = document.querySelector(".telegram-toggle");
+    if (tgBtn && settings.telegramUrl) {
+      tgBtn.href = safeUrl(settings.telegramUrl);
+    }
 
-      // Privacy notice bar (shown once per browser unless dismissed)
-      if (
-        settings.ipLoggingEnabled &&
-        settings.privacyNoticeEnabled &&
-        !localStorage.getItem("tp_privacy_ack")
-      ) {
-        const bar = document.createElement("div");
-        bar.className = "privacy-toast";
-        bar.setAttribute("role", "status");
-        bar.innerHTML = `
-          <p>${escapeHtml(settings.privacyNoticeText)}</p>
-          <button type="button" class="privacy-toast-btn">Got it</button>`;
-        bar.querySelector("button").addEventListener("click", () => {
-          localStorage.setItem("tp_privacy_ack", "1");
-          bar.remove();
-        });
-        document.body.appendChild(bar);
-      }
-    } catch {
-      // Fail silently if settings cannot be fetched
+    const ftTag = document.querySelector("#footerTagline");
+    if (ftTag && settings.footerTagline) ftTag.textContent = settings.footerTagline;
+    const ftCred = document.querySelector("#footerCredit");
+    if (ftCred && settings.footerCredit) ftCred.textContent = settings.footerCredit;
+
+    if (
+      settings.ipLoggingEnabled &&
+      settings.privacyNoticeEnabled &&
+      !localStorage.getItem("tp_privacy_ack")
+    ) {
+      const bar = document.createElement("div");
+      bar.className = "privacy-toast";
+      bar.setAttribute("role", "status");
+      bar.innerHTML = `
+        <p>${escapeHtml(settings.privacyNoticeText)}</p>
+        <button type="button" class="privacy-toast-btn">Got it</button>`;
+      bar.querySelector("button").addEventListener("click", () => {
+        localStorage.setItem("tp_privacy_ack", "1");
+        bar.remove();
+      });
+      document.body.appendChild(bar);
     }
   }
 
   return {
-    subjectCodes,
-    typeClass,
-    allowedTypes,
+    loadMeta,
+    loadPublicSettings,
+    getMeta: () => metaData,
+    getSubjectByNameOrSlug,
     subjectCode,
+    subjectSlug,
+    typeClass,
     escapeHtml,
     safeUrl,
     renderResourceCard,

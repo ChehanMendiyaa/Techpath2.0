@@ -4,6 +4,7 @@ const { getCachedSettings } = require("../utils/settingsCache");
 const BYPASS_PREFIXES = [
   "/admin",
   "/403",
+  "/404",
   "/maintenance",
   "/api/health",
   "/api/auth/",

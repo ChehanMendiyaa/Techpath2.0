@@ -20,8 +20,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="extensions.css">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/extensions.css">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q8GDD1LN0K"></script>
   <script>
@@ -53,11 +53,11 @@
       <span></span><span></span><span></span>
     </button>
     <nav class="main-nav" aria-label="Main navigation">
-      <a href="resources.html">Resources</a>
+      <a href="/resources">Resources</a>
       <a href="#subjects">Subjects</a>
-      <a href="university.html">Universities</a>
+      <a href="/universities">Universities</a>
       <a href="#study">Study smart</a>
-      <a class="nav-cta" href="resources.html">Find a paper</a>
+      <a class="nav-cta" href="/resources">Find a paper</a>
     </nav>
   </header>
 
@@ -68,11 +68,11 @@
   <main>
     <section class="hero section-wrap">
       <div class="hero-copy reveal">
-        <div class="eyebrow"><span></span> Built for Sri Lankan A/L Technology students</div>
+        <div class="eyebrow" id="heroEyebrow"><span></span> Built for Sri Lankan A/L Technology students</div>
         <h1>Your next result<br>starts <em>right here.</em></h1>
-        <p>Past papers, textbooks, teachers' guides and model papers in one focused place. Less searching. More learning.</p>
+        <p id="heroSubtitle">Loading...</p>
         <div class="hero-actions">
-          <a class="button primary" href="resources.html">Explore resources <span aria-hidden="true">&#8594;</span></a>
+          <a class="button primary" href="/resources">Explore resources <span aria-hidden="true">&#8594;</span></a>
           <a class="button secondary" href="#subjects">Browse subjects</a>
         </div>
         <div class="hero-proof">
@@ -98,10 +98,7 @@
     </section>
 
     <section class="ticker" aria-label="Available resource types">
-      <div class="ticker-track">
-        <span>PAST PAPERS</span><b>&#10022;</b><span>TEXTBOOKS</span><b>&#10022;</b><span>TEACHERS' GUIDES</span><b>&#10022;</b><span>MODEL PAPERS</span><b>&#10022;</b>
-        <span>PAST PAPERS</span><b>&#10022;</b><span>TEXTBOOKS</span><b>&#10022;</b><span>TEACHERS' GUIDES</span><b>&#10022;</b><span>MODEL PAPERS</span><b>&#10022;</b>
-      </div>
+      <div class="ticker-track" id="tickerTrack"></div>
     </section>
 
     <section class="subjects section-wrap" id="subjects">
@@ -110,26 +107,7 @@
         <h2>Everything for your<br><em>technology stream.</em></h2>
         <p>Jump straight into the subjects that matter. Each collection brings your essential study files together.</p>
       </div>
-      <div class="subject-grid">
-        <button class="subject-card coral reveal" data-subject="Engineering Technology">
-          <span class="subject-icon">&#9881;</span><small>ET</small><h3>Engineering<br>Technology</h3><span class="card-arrow">&#8599;</span>
-        </button>
-        <button class="subject-card violet reveal" data-subject="Science for Technology">
-          <span class="subject-icon">&#9673;</span><small>SFT</small><h3>Science for<br>Technology</h3><span class="card-arrow">&#8599;</span>
-        </button>
-        <button class="subject-card yellow reveal" data-subject="Information & Communication Technology">
-          <span class="subject-icon">&lt;/&gt;</span><small>ICT</small><h3>Information &<br>Communication Tech</h3><span class="card-arrow">&#8599;</span>
-        </button>
-        <button class="subject-card mint reveal" data-subject="Bio Systems Technology">
-          <span class="subject-icon">&#10047;</span><small>BST</small><h3>Bio Systems<br>Technology</h3><span class="card-arrow">&#8599;</span>
-        </button>
-        <button class="subject-card sky reveal" data-subject="Agricultural Science">
-          <span class="subject-icon">&#9788;</span><small>AGRI</small><h3>Agricultural<br>Science</h3><span class="card-arrow">&#8599;</span>
-        </button>
-        <button class="subject-card pink reveal" data-subject="University & Degree">
-          <span class="subject-icon">&#127891;</span><small>UNI</small><h3>University &<br>Degrees</h3><span class="card-arrow">&#8599;</span>
-        </button>
-      </div>
+      <div class="subject-grid" id="subjectGrid"></div>
     </section>
 
     <section class="resource-section" id="resources">
@@ -141,7 +119,7 @@
 
         <div class="resource-grid" id="resourceGrid"></div>
         <div class="resources-action reveal">
-          <a class="button primary" href="resources.html">View All Resources <span aria-hidden="true">&#8594;</span></a>
+          <a class="button primary" href="/resources">View All Resources <span aria-hidden="true">&#8594;</span></a>
         </div>
       </div>
     </section>
@@ -153,28 +131,24 @@
           <h2>A simple plan for<br><em>smarter study.</em></h2>
           <p>Resources only work when you do. Use this three-step loop every week and turn files into marks.</p>
         </div>
-        <div class="steps">
-          <article><span>01</span><div><h3>Learn the concept</h3><p>Start with the textbook and teachers' guide. Build the foundation before memorising.</p></div></article>
-          <article><span>02</span><div><h3>Test yourself</h3><p>Complete a past or model paper under timed exam conditions.</p></div></article>
-          <article><span>03</span><div><h3>Fix the gaps</h3><p>Mark honestly, revisit weak areas and repeat until the method feels natural.</p></div></article>
-        </div>
+        <div class="steps" id="studySteps"></div>
       </div>
     </section>
 
     <section class="quote-band">
-      <p>Small steps. Clear focus. <em>Big results.</em></p>
+      <p id="quoteBandText"></p>
     </section>
   </main>
 
   <footer>
     <div class="footer-top section-wrap">
-      <div><a class="brand footer-brand" href="#top"><span class="brand-mark">T<span>P</span></span><span>Tech<span>Path</span></span></a><p>Resources for the next generation<br>of Sri Lankan technology students.</p></div>
-      <div class="footer-links"><h4>Explore</h4><a href="resources.html">Resources</a><a href="#subjects">Subjects</a><a href="university.html">Universities</a><a href="#study">Study smart</a></div>
-      <div class="footer-links"><h4>Resources</h4><a href="resources.html?type=Past%20Paper">Past papers</a><a href="resources.html?type=Textbook">Textbooks</a><a href="resources.html?type=Model%20Paper">Model papers</a></div>
-      <div class="footer-cta"><p>Ready to begin?</p><a class="button primary" href="resources.html">Start studying &#8594;</a></div>
+      <div><a class="brand footer-brand" href="#top"><span class="brand-mark">T<span>P</span></span><span>Tech<span>Path</span></span></a><p id="footerTagline">Resources for the next generation of Sri Lankan technology students.</p></div>
+      <div class="footer-links"><h4>Explore</h4><a href="/resources">Resources</a><a href="#subjects">Subjects</a><a href="/universities">Universities</a><a href="#study">Study smart</a></div>
+      <div class="footer-links"><h4>Resources</h4><a href="/resources?type=Past%20Paper">Past papers</a><a href="/resources?type=Textbook">Textbooks</a><a href="/resources?type=Model%20Paper">Model papers</a></div>
+      <div class="footer-cta"><p>Ready to begin?</p><a class="button primary" href="/resources">Start studying &#8594;</a></div>
     </div>
     <div class="footer-bottom section-wrap">
-      <p>&copy; <span id="year"></span> TechPath. Made for A/L students.</p>
+      <p>&copy; <span id="year"></span> <span id="footerCredit">TechPath. Made for A/L students.</span></p>
       <div class="footer-bottom-links">
         <a href="/admin">Admin</a>
         <a href="#top">Back to top &#8593;</a>
@@ -182,7 +156,7 @@
     </div>
   </footer>
 
-  <script src="common.js"></script>
-  <script src="app.js"></script>
+  <script src="/common.js"></script>
+  <script src="/app.js"></script>
 </body>
 </html>

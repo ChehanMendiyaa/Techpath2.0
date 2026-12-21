@@ -628,6 +628,32 @@ router.put("/settings", async (req, res, next) => {
     if (req.body.maintenanceEta !== undefined) {
       settings.maintenanceEta = String(req.body.maintenanceEta).trim().slice(0, 100);
     }
+    if (req.body.heroEyebrow !== undefined) {
+      settings.heroEyebrow = String(req.body.heroEyebrow).trim().slice(0, 140);
+    }
+    if (req.body.heroSubtitle !== undefined) {
+      settings.heroSubtitle = String(req.body.heroSubtitle).trim().slice(0, 300);
+    }
+    if (req.body.quotePrefix !== undefined) {
+      settings.quotePrefix = String(req.body.quotePrefix).trim().slice(0, 100);
+    }
+    if (req.body.quoteHighlight !== undefined) {
+      settings.quoteHighlight = String(req.body.quoteHighlight).trim().slice(0, 100);
+    }
+    if (req.body.footerTagline !== undefined) {
+      settings.footerTagline = String(req.body.footerTagline).trim().slice(0, 200);
+    }
+    if (req.body.footerCredit !== undefined) {
+      settings.footerCredit = String(req.body.footerCredit).trim().slice(0, 120);
+    }
+    if (req.body.showUniversityCard !== undefined) {
+      settings.showUniversityCard = Boolean(req.body.showUniversityCard);
+    }
+    if (Array.isArray(req.body.tickerItems)) {
+      settings.tickerItems = req.body.tickerItems
+        .map((x) => String(x || "").trim().slice(0, 50))
+        .filter(Boolean);
+    }
 
     await settings.save();
     invalidateSettingsCache();

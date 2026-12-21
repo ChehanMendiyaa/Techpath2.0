@@ -1,22 +1,27 @@
 (() => {
-  const SUBJECTS = [
-    "Engineering Technology",
-    "Science for Technology",
-    "Information & Communication Technology",
-    "Bio Systems Technology",
-    "Agricultural Science"
-  ];
-  const TYPES = [
-    "Past Paper",
-    "Textbook",
-    "Teachers' Guide",
-    "Model Paper",
-    "Question-wise Paper",
-    "Province Paper",
-    "Extra Notes"
-  ];
-  const MEDIUMS = ["Sinhala", "English", "Tamil"];
+  let SUBJECTS = [];
+  let TYPES = [];
+  let MEDIUMS = [];
   const COLOR_CLASSES = ["coral", "violet", "yellow", "mint", "sky", "pink", "gray"];
+
+  async function loadCatalogMeta() {
+    try {
+      const meta = await api("/api/meta");
+      SUBJECTS = (meta.subjects || []).map((s) => s.name);
+      TYPES = (meta.types || []).map((t) => t.name);
+      MEDIUMS = meta.mediums || [];
+
+      $("#matSubject").innerHTML =
+        `<option value="All">All subjects</option>` +
+        SUBJECTS.map((s) => `<option>${escapeHtml(s)}</option>`).join("");
+      $("#matType").innerHTML =
+        `<option value="All">All types</option>` +
+        TYPES.map((t) => `<option>${escapeHtml(t)}</option>`).join("");
+      $("#matMedium").innerHTML =
+        `<option value="All">All mediums</option>` +
+        MEDIUMS.map((m) => `<option>${escapeHtml(m)}</option>`).join("");
+    } catch {}
+  }
 
   let currentUser = null;
   let activeTab = "";
@@ -95,8 +100,17 @@
   });
 
   // Mobile sidebar
-  $("#mobileMenuBtn").addEventListener("click", () => $("#sidebar").classList.add("open"));
-  $("#sidebarClose").addEventListener("click", () => $("#sidebar").classList.remove("open"));
+  function openSidebar() {
+    $("#sidebar").classList.add("open");
+    $("#sidebarBackdrop").hidden = false;
+  }
+  function closeSidebar() {
+    $("#sidebar").classList.remove("open");
+    $("#sidebarBackdrop").hidden = true;
+  }
+  $("#mobileMenuBtn").addEventListener("click", openSidebar);
+  $("#sidebarClose").addEventListener("click", closeSidebar);
+  $("#sidebarBackdrop").addEventListener("click", closeSidebar);
 
   // ==================== AUTH ====================
   function showLogin() {
@@ -123,6 +137,7 @@
     });
 
     switchTab(user.role === "admin" ? "overview" : "materials");
+    loadCatalogMeta();
     api("/api/settings/public")
       .then((s) => { $("#maintBadge").hidden = !s.maintenanceEnabled; })
       .catch(() => {});
@@ -185,7 +200,7 @@
 
   function switchTab(tab) {
     activeTab = tab;
-    $("#sidebar").classList.remove("open");
+    closeSidebar();
     $("#pageTitle").textContent = TAB_TITLES[tab] || tab;
     $$(".side-nav .nav-item").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
     $$(".tab-panel").forEach((p) => (p.hidden = p.id !== `tab-${tab}`));
@@ -722,7 +737,7 @@
         <div class="course-row" data-idx="${i}">
           <input type="text" class="c-name" placeholder="Course name" value="${escapeHtml(c.name)}">
           <input type="url" class="c-url" placeholder="https://drive.google.com/..." value="${escapeHtml(c.driveUrl)}">
-          <button type="button" class="btn danger sm c-del" data-idx="${i}">&times;</button>
+          <button type="button" class="btn danger sm c-del" data-idx="${i}" aria-label="Remove course">&times; Remove</button>
         </div>`
         )
         .join("");

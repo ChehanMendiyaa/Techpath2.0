@@ -1,9 +1,21 @@
 const express = require("express");
-const { Resource, RESOURCE_TYPES, SUBJECTS, MEDIUMS } = require("../models/Resource");
+const { Resource } = require("../models/Resource");
+const Subject = require("../models/Subject");
+const ResourceType = require("../models/ResourceType");
+const Medium = require("../models/Medium");
 const { requireAuth } = require("../middleware/auth");
 const { isValidDriveUrl, isValidObjectId, escapeRegex } = require("../utils/validate");
 
 const router = express.Router();
+
+async function getAllowedCatalog() {
+  const [subjects, types, mediums] = await Promise.all([
+    Subject.distinct("name"),
+    ResourceType.distinct("name"),
+    Medium.distinct("name")
+  ]);
+  return { subjects, types, mediums };
+}
 
 // All routes here require an authenticated user (admin or uploader)
 router.use(requireAuth);
@@ -88,10 +100,11 @@ router.post("/", async (req, res, next) => {
     const year = rawYear === "" || rawYear === null || rawYear === undefined ? null : Number(rawYear);
     const isPublished = req.body?.isPublished === undefined ? true : Boolean(req.body.isPublished);
 
+    const catalog = await getAllowedCatalog();
     if (!title) return res.status(400).json({ error: "Title is required." });
-    if (!RESOURCE_TYPES.includes(type)) return res.status(400).json({ error: "Invalid resource type." });
-    if (!SUBJECTS.includes(subject)) return res.status(400).json({ error: "Invalid subject." });
-    if (!MEDIUMS.includes(medium)) return res.status(400).json({ error: "Invalid medium." });
+    if (!catalog.types.includes(type)) return res.status(400).json({ error: "Invalid resource type." });
+    if (!catalog.subjects.includes(subject)) return res.status(400).json({ error: "Invalid subject." });
+    if (!catalog.mediums.includes(medium)) return res.status(400).json({ error: "Invalid medium." });
     if (!isValidDriveUrl(driveUrl)) {
       return res.status(400).json({ error: "Please provide a valid https:// Google Drive or Google Docs URL." });
     }
@@ -137,20 +150,21 @@ router.put("/:id", async (req, res, next) => {
       if (!title) return res.status(400).json({ error: "Title cannot be empty." });
       existing.title = title;
     }
+    const catalog = await getAllowedCatalog();
     if (req.body.type !== undefined) {
-      if (!RESOURCE_TYPES.includes(req.body.type)) {
+      if (!catalog.types.includes(req.body.type)) {
         return res.status(400).json({ error: "Invalid resource type." });
       }
       existing.type = req.body.type;
     }
     if (req.body.subject !== undefined) {
-      if (!SUBJECTS.includes(req.body.subject)) {
+      if (!catalog.subjects.includes(req.body.subject)) {
         return res.status(400).json({ error: "Invalid subject." });
       }
       existing.subject = req.body.subject;
     }
     if (req.body.medium !== undefined) {
-      if (!MEDIUMS.includes(req.body.medium)) {
+      if (!catalog.mediums.includes(req.body.medium)) {
         return res.status(400).json({ error: "Invalid medium." });
       }
       existing.medium = req.body.medium;

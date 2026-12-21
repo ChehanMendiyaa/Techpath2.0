@@ -83,23 +83,57 @@ app.use("/api/materials", materialsRoutes);
 app.use("/api/manage/universities", universitiesManageRoutes);
 app.use("/api/admin", adminRoutes);
 
-// Friendly shortcut routes
-app.get(["/admin", "/admin/"], (_req, res) => {
-  return res.sendFile(path.join(__dirname, "public", "admin.html"));
-});
-app.get(["/403", "/403.html"], (_req, res) => {
-  return res.status(403).sendFile(path.join(__dirname, "public", "403.html"));
-});
-app.get(["/maintenance", "/maintenance.html"], (_req, res) => {
-  return res.status(503).sendFile(path.join(__dirname, "public", "maintenance.html"));
-});
+const publicDir = path.join(__dirname, "public");
 
-// Serve static frontend strictly from public/ (never expose src/, .env, package.json, etc.)
-app.use(express.static(path.join(__dirname, "public")));
+// Helper to preserve query strings on 301 redirects from legacy .html URLs
+function redirectClean(target) {
+  return (req, res) => {
+    const qIdx = req.originalUrl.indexOf("?");
+    const qs = qIdx >= 0 ? req.originalUrl.slice(qIdx) : "";
+    return res.redirect(301, target + qs);
+  };
+}
+
+// 301 Redirect legacy .html URLs to clean URLs (preserves SEO & bookmarks)
+app.get("/index.html", redirectClean("/"));
+app.get("/resources.html", redirectClean("/resources"));
+app.get("/subject.html", redirectClean("/subjects"));
+app.get("/university.html", redirectClean("/universities"));
+app.get("/admin.html", redirectClean("/admin"));
+app.get("/403.html", redirectClean("/403"));
+app.get("/404.html", redirectClean("/404"));
+app.get("/maintenance.html", redirectClean("/maintenance"));
+
+// Clean page routes
+app.get("/", (_req, res) => res.sendFile(path.join(publicDir, "index.html")));
+app.get(["/resources", "/resources/"], (_req, res) => res.sendFile(path.join(publicDir, "resources.html")));
+app.get(["/subjects", "/subjects/", "/subjects/:slug"], (_req, res) =>
+  res.sendFile(path.join(publicDir, "subject.html"))
+);
+app.get(["/universities", "/universities/", "/universities/:code"], (_req, res) =>
+  res.sendFile(path.join(publicDir, "university.html"))
+);
+app.get(["/admin", "/admin/"], (_req, res) => res.sendFile(path.join(publicDir, "admin.html")));
+app.get(["/403", "/403/"], (_req, res) => res.status(403).sendFile(path.join(publicDir, "403.html")));
+app.get(["/404", "/404/"], (_req, res) => res.status(404).sendFile(path.join(publicDir, "404.html")));
+app.get(["/maintenance", "/maintenance/"], (_req, res) =>
+  res.status(503).sendFile(path.join(publicDir, "maintenance.html"))
+);
+
+// Serve static assets (CSS, JS, images, robots.txt, sitemap.xml) strictly from public/
+app.use(express.static(publicDir, { index: false }));
 
 // API 404 handler
 app.use("/api/*", (_req, res) => {
   return res.status(404).json({ error: "API endpoint not found." });
+});
+
+// Branded 404 page for unknown web routes
+app.use((req, res) => {
+  if (req.method === "GET") {
+    return res.status(404).sendFile(path.join(publicDir, "404.html"));
+  }
+  return res.status(404).json({ error: "Route not found." });
 });
 
 // Centralized error handler

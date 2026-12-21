@@ -1,5 +1,5 @@
 const {
-  allowedTypes,
+  loadMeta,
   escapeHtml,
   renderResourceCard,
   renderErrorState,
@@ -12,6 +12,7 @@ initCommonUI();
 const grid = document.querySelector("#libraryGrid");
 const resultCount = document.querySelector("#resultCount");
 const search = document.querySelector("#librarySearch");
+const typeFilters = document.querySelector("#libraryTypeFilters");
 const subjectFilter = document.querySelector("#librarySubjectFilter");
 const mediumFilter = document.querySelector("#libraryMediumFilter");
 const sortFilter = document.querySelector("#librarySortFilter");
@@ -23,15 +24,37 @@ let currentPage = 1;
 const PAGE_LIMIT = 24;
 let debounceTimer = null;
 
-async function loadMeta() {
-  try {
-    const res = await fetch("/api/meta");
-    if (!res.ok) return;
-    const meta = await res.json();
-    document.querySelector("#libraryCount").textContent = meta.totalResources ?? 0;
-    document.querySelector("#libraryMediums").textContent = (meta.activeMediums || []).length;
-    document.querySelector("#librarySubjects").textContent = (meta.subjects || []).length;
-  } catch {}
+function buildFiltersFromMeta(meta) {
+  // Type buttons
+  const typeBtns = [`<button class="filter active" data-type="All">All</button>`].concat(
+    (meta.types || []).map(
+      (t) => `<button class="filter" data-type="${escapeHtml(t.name)}">${escapeHtml(t.label || t.name)}</button>`
+    )
+  );
+  typeFilters.innerHTML = typeBtns.join("");
+  typeFilters.querySelectorAll(".filter").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      typeFilters.querySelector(".filter.active")?.classList.remove("active");
+      btn.classList.add("active");
+      activeType = btn.dataset.type;
+      renderLibrary(1);
+    });
+  });
+
+  // Subject select
+  subjectFilter.innerHTML =
+    `<option value="All">All subjects</option>` +
+    (meta.subjects || []).map((s) => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join("");
+
+  // Medium select
+  mediumFilter.innerHTML =
+    `<option value="All">All mediums</option>` +
+    (meta.mediums || []).map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+
+  // Stats
+  document.querySelector("#libraryCount").textContent = meta.totalResources ?? 0;
+  document.querySelector("#libraryMediums").textContent = (meta.activeMediums || []).length;
+  document.querySelector("#librarySubjects").textContent = (meta.subjects || []).length;
 }
 
 async function renderLibrary(page = 1) {
@@ -90,23 +113,13 @@ function renderPagination(page, totalPages) {
   });
 }
 
-function setResourceType(type, shouldRender = true) {
-  const filterButton = document.querySelector(`[data-type="${CSS.escape(type)}"]`);
+function setResourceType(type) {
+  const filterButton = typeFilters.querySelector(`[data-type="${CSS.escape(type)}"]`);
   if (!filterButton) return;
-  document.querySelector(".filter.active")?.classList.remove("active");
+  typeFilters.querySelector(".filter.active")?.classList.remove("active");
   filterButton.classList.add("active");
   activeType = type;
-  if (shouldRender) renderLibrary(1);
 }
-
-document.querySelectorAll(".filter").forEach((button) => {
-  button.addEventListener("click", () => {
-    document.querySelector(".filter.active")?.classList.remove("active");
-    button.classList.add("active");
-    activeType = button.dataset.type;
-    renderLibrary(1);
-  });
-});
 
 search.addEventListener("input", () => {
   clearTimeout(debounceTimer);
@@ -122,17 +135,19 @@ document.querySelector("#clearFilters").addEventListener("click", () => {
   subjectFilter.value = "All";
   mediumFilter.value = "All";
   if (sortFilter) sortFilter.value = "newest";
-  setResourceType("All", false);
+  setResourceType("All");
   renderLibrary(1);
 });
 
-const urlParams = new URLSearchParams(window.location.search);
-const initialType = urlParams.get("type");
-const initialSubject = urlParams.get("subject");
-if (initialSubject) subjectFilter.value = initialSubject;
-if (initialType && allowedTypes.includes(initialType)) {
-  setResourceType(initialType, false);
-}
+(async () => {
+  const meta = await loadMeta();
+  buildFiltersFromMeta(meta);
 
-loadMeta();
-renderLibrary(1);
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialType = urlParams.get("type");
+  const initialSubject = urlParams.get("subject");
+  if (initialSubject) subjectFilter.value = initialSubject;
+  if (initialType) setResourceType(initialType);
+
+  renderLibrary(1);
+})();

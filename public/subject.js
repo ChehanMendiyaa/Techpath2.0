@@ -1,7 +1,7 @@
 const {
-  subjectCodes,
-  allowedTypes,
-  subjectCode,
+  loadMeta,
+  getSubjectByNameOrSlug,
+  escapeHtml,
   renderResourceCard,
   renderErrorState,
   renderLoadingSkeleton,
@@ -11,26 +11,49 @@ const {
 initCommonUI();
 
 const params = new URLSearchParams(window.location.search);
-const requestedSubject = params.get("subject");
-const validSubjects = Object.keys(subjectCodes);
-const currentSubject = validSubjects.includes(requestedSubject) ? requestedSubject : validSubjects[0];
-let activeType = "All";
-let debounceTimer = null;
+const pathMatch = window.location.pathname.match(/^\/subjects\/([^/]+)\/?$/i);
+const slugFromPath = pathMatch ? decodeURIComponent(pathMatch[1]) : "";
 
 const grid = document.querySelector("#subjectResourceGrid");
+const typeFilters = document.querySelector("#subjectTypeFilters");
 const emptyState = document.querySelector("#subjectEmptyState");
 const search = document.querySelector("#subjectSearch");
 
-document.title = `${currentSubject} Materials | TechPath`;
-document.querySelector("#subjectTitle").textContent = currentSubject;
-document.querySelector("#materialsHeading").textContent = `${subjectCode(currentSubject)} materials`;
-document.querySelector("#subjectCodeLarge").textContent = subjectCode(currentSubject);
-document.querySelector("#subjectIntro").textContent =
-  `Find ${currentSubject} past papers, textbooks, teachers' guides and model papers in one focused page.`;
+let currentSubjectObj = null;
+let activeType = "All";
+let debounceTimer = null;
+
+function buildTypeFilters(meta) {
+  typeFilters.innerHTML =
+    `<button class="filter active" data-type="All">All</button>` +
+    (meta.types || [])
+      .map(
+        (t) => `<button class="filter" data-type="${escapeHtml(t.name)}">${escapeHtml(t.label || t.name)}</button>`
+      )
+      .join("");
+
+  typeFilters.querySelectorAll(".filter").forEach((button) => {
+    button.addEventListener("click", () => {
+      typeFilters.querySelector(".filter.active")?.classList.remove("active");
+      button.classList.add("active");
+      activeType = button.dataset.type;
+      renderSubjectResources();
+    });
+  });
+}
+
+function setSubjectType(type) {
+  const filterButton = typeFilters.querySelector(`[data-type="${CSS.escape(type)}"]`);
+  if (!filterButton) return;
+  typeFilters.querySelector(".filter.active")?.classList.remove("active");
+  filterButton.classList.add("active");
+  activeType = type;
+}
 
 async function loadSubjectStats() {
+  if (!currentSubjectObj) return;
   try {
-    const res = await fetch(`/api/resources?subject=${encodeURIComponent(currentSubject)}&limit=200`);
+    const res = await fetch(`/api/resources?subject=${encodeURIComponent(currentSubjectObj.name)}&limit=200`);
     if (!res.ok) return;
     const data = await res.json();
     const items = data.items || [];
@@ -41,8 +64,9 @@ async function loadSubjectStats() {
 }
 
 async function renderSubjectResources() {
+  if (!currentSubjectObj) return;
   const qs = new URLSearchParams({
-    subject: currentSubject,
+    subject: currentSubjectObj.name,
     limit: "120",
     sort: "newest"
   });
@@ -66,24 +90,6 @@ async function renderSubjectResources() {
   }
 }
 
-function setSubjectType(type) {
-  const filterButton = document.querySelector(`[data-type="${CSS.escape(type)}"]`);
-  if (!filterButton) return;
-  document.querySelector(".filter.active")?.classList.remove("active");
-  filterButton.classList.add("active");
-  activeType = type;
-  renderSubjectResources();
-}
-
-document.querySelectorAll(".filter").forEach((button) => {
-  button.addEventListener("click", () => {
-    document.querySelector(".filter.active")?.classList.remove("active");
-    button.classList.add("active");
-    activeType = button.dataset.type;
-    renderSubjectResources();
-  });
-});
-
 search.addEventListener("input", () => {
   clearTimeout(debounceTimer);
   debounceTimer = setTimeout(renderSubjectResources, 220);
@@ -93,8 +99,8 @@ document.querySelectorAll("[data-subject-type]").forEach((link) => {
   link.addEventListener("click", (event) => {
     event.preventDefault();
     setSubjectType(link.dataset.subjectType);
+    renderSubjectResources();
     const url = new URL(window.location.href);
-    url.searchParams.set("subject", currentSubject);
     url.searchParams.set("type", link.dataset.subjectType);
     url.hash = "materials";
     window.history.pushState({}, "", url);
@@ -102,10 +108,32 @@ document.querySelectorAll("[data-subject-type]").forEach((link) => {
   });
 });
 
-loadSubjectStats();
-const initialType = params.get("type");
-if (initialType && allowedTypes.includes(initialType)) {
-  setSubjectType(initialType);
-} else {
+(async () => {
+  const meta = await loadMeta();
+  buildTypeFilters(meta);
+
+  currentSubjectObj =
+    getSubjectByNameOrSlug(params.get("subject")) ||
+    getSubjectByNameOrSlug(slugFromPath) ||
+    (meta.subjects || [])[0] ||
+    null;
+
+  if (!currentSubjectObj) {
+    renderErrorState(grid, "No subjects configured in database.");
+    return;
+  }
+
+  document.title = `${currentSubjectObj.name} Materials | TechPath`;
+  document.querySelector("#subjectTitle").textContent = currentSubjectObj.name;
+  document.querySelector("#materialsHeading").textContent = `${currentSubjectObj.code} materials`;
+  document.querySelector("#subjectCodeLarge").textContent = currentSubjectObj.code;
+  document.querySelector("#subjectIntro").textContent =
+    currentSubjectObj.description ||
+    `Find ${currentSubjectObj.name} past papers, textbooks, teachers' guides and model papers in one focused page.`;
+
+  const initialType = params.get("type");
+  if (initialType) setSubjectType(initialType);
+
+  loadSubjectStats();
   renderSubjectResources();
-}
+})();
