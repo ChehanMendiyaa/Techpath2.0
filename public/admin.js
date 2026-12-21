@@ -190,7 +190,6 @@
   const TAB_TITLES = {
     overview: "Overview",
     traffic: "Traffic & Visitor IPs",
-    "uploader-home": "Uploader Dashboard",
     materials: "Study Materials",
     universities: "Universities & Degrees",
     users: "User Management",
@@ -206,9 +205,7 @@
     $$(".tab-panel").forEach((p) => (p.hidden = p.id !== `tab-${tab}`));
 
     if (tab === "overview") loadOverview();
-    else if (tab === "traffic") {
-      loadTrafficLogs(1);
-    } else if (tab === "uploader-home") loadUploaderHome();
+    else if (tab === "traffic") loadTrafficLogs(1);
     else if (tab === "materials") loadMaterials(1);
     else if (tab === "universities") loadUniversities();
     else if (tab === "users") loadUsers();
@@ -220,7 +217,6 @@
   );
 
   $("#quickAddMaterialBtn").addEventListener("click", () => openMaterialModal());
-  $("#uploaderAddBtn").addEventListener("click", () => openMaterialModal());
   $("#addMaterialBtn").addEventListener("click", () => openMaterialModal());
 
   // ==================== OVERVIEW ====================
@@ -465,38 +461,6 @@
     }
   });
 
-  // ==================== UPLOADER HOME ====================
-  async function loadUploaderHome() {
-    try {
-      const data = await api("/api/materials/stats");
-      $("#uploaderKpis").innerHTML = `
-        <div class="kpi-card accent-purple"><div class="kpi-label">My Uploads</div><div class="kpi-value">${data.myUploads}</div></div>
-        <div class="kpi-card accent-yellow"><div class="kpi-label">Total Library</div><div class="kpi-value">${data.totalResources}</div></div>
-        <div class="kpi-card accent-mint"><div class="kpi-label">Total Material Clicks</div><div class="kpi-value">${data.totalClicks}</div></div>`;
-      $("#uploaderRecentTable").innerHTML = `
-        <thead><tr><th>Title</th><th>Subject</th><th>Type</th><th>Year</th><th>Medium</th><th>Clicks</th></tr></thead>
-        <tbody>${
-          (data.recentMine || []).length
-            ? data.recentMine
-                .map(
-                  (r) => `
-              <tr>
-                <td>${escapeHtml(r.title)}</td>
-                <td>${escapeHtml(r.subject)}</td>
-                <td>${escapeHtml(r.type)}</td>
-                <td>${escapeHtml(r.year || "—")}</td>
-                <td>${escapeHtml(r.medium)}</td>
-                <td><b>${r.clickCount || 0}</b></td>
-              </tr>`
-                )
-                .join("")
-            : `<tr><td colspan="6" class="muted">You haven't uploaded any materials yet. Click "+ Upload Material" to begin!</td></tr>`
-        }</tbody>`;
-    } catch (err) {
-      toast(err.message, "error");
-    }
-  }
-
   // ==================== MATERIALS CRUD ====================
   async function loadMaterials(page = 1) {
     matPage = page;
@@ -666,7 +630,6 @@
         }
         closeModal();
         if (activeTab === "materials") loadMaterials(isEdit ? matPage : 1);
-        else if (activeTab === "uploader-home") loadUploaderHome();
         else if (activeTab === "overview") loadOverview();
       } catch (err) {
         toast(err.message, "error");
