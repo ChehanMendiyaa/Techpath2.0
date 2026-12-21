@@ -50,7 +50,11 @@ router.get("/settings/public", async (_req, res, next) => {
       notificationText: s.notificationText,
       notificationLinkText: s.notificationLinkText,
       notificationUrl: s.notificationUrl,
-      telegramUrl: s.telegramUrl
+      telegramUrl: s.telegramUrl,
+      maintenanceEnabled: Boolean(s.maintenanceEnabled),
+      maintenanceTitle: s.maintenanceTitle,
+      maintenanceMessage: s.maintenanceMessage,
+      maintenanceEta: s.maintenanceEta || ""
     });
   } catch (err) {
     return next(err);

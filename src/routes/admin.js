@@ -616,6 +616,18 @@ router.put("/settings", async (req, res, next) => {
       if (u && !isValidHttpUrl(u)) return res.status(400).json({ error: "Invalid Telegram URL." });
       settings.telegramUrl = u;
     }
+    if (req.body.maintenanceEnabled !== undefined) {
+      settings.maintenanceEnabled = Boolean(req.body.maintenanceEnabled);
+    }
+    if (req.body.maintenanceTitle !== undefined) {
+      settings.maintenanceTitle = String(req.body.maintenanceTitle).trim().slice(0, 120);
+    }
+    if (req.body.maintenanceMessage !== undefined) {
+      settings.maintenanceMessage = String(req.body.maintenanceMessage).trim().slice(0, 500);
+    }
+    if (req.body.maintenanceEta !== undefined) {
+      settings.maintenanceEta = String(req.body.maintenanceEta).trim().slice(0, 100);
+    }
 
     await settings.save();
     invalidateSettingsCache();

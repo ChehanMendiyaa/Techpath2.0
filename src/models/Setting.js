@@ -53,6 +53,23 @@ const settingSchema = new mongoose.Schema(
     telegramUrl: {
       type: String,
       default: "https://t.me/+YDhQcx47eoIxYzc1"
+    },
+    maintenanceEnabled: {
+      type: Boolean,
+      default: false
+    },
+    maintenanceTitle: {
+      type: String,
+      default: "We'll be right back!"
+    },
+    maintenanceMessage: {
+      type: String,
+      default:
+        "TechPath is currently undergoing scheduled maintenance to bring you fresh papers and improvements. Please check back shortly."
+    },
+    maintenanceEta: {
+      type: String,
+      default: ""
     }
   },
   { timestamps: true }

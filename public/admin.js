@@ -122,7 +122,10 @@
       btn.hidden = !allowed;
     });
 
-    switchTab(user.role === "admin" ? "overview" : "uploader-home");
+    switchTab(user.role === "admin" ? "overview" : "materials");
+    api("/api/settings/public")
+      .then((s) => { $("#maintBadge").hidden = !s.maintenanceEnabled; })
+      .catch(() => {});
   }
 
   async function checkSession() {
@@ -659,7 +662,7 @@
   // ==================== UNIVERSITIES CRUD ====================
   async function loadUniversities() {
     try {
-      const data = await api("/api/admin/universities");
+      const data = await api("/api/manage/universities");
       cachedUniversities = data.items || [];
       $("#universitiesTable").innerHTML = `
         <thead><tr><th>Code</th><th>University</th><th>Courses</th><th>Color</th><th>Website</th><th>Actions</th></tr></thead>
@@ -694,7 +697,7 @@
         btn.addEventListener("click", async () => {
           if (!confirm("Delete this university?")) return;
           try {
-            await api(`/api/admin/universities/${btn.dataset.delUni}`, { method: "DELETE" });
+            await api(`/api/manage/universities/${btn.dataset.delUni}`, { method: "DELETE" });
             toast("University deleted.", "success");
             loadUniversities();
           } catch (err) {
@@ -796,10 +799,10 @@
       };
       try {
         if (isEdit) {
-          await api(`/api/admin/universities/${uni._id}`, { method: "PUT", body: JSON.stringify(payload) });
+          await api(`/api/manage/universities/${uni._id}`, { method: "PUT", body: JSON.stringify(payload) });
           toast("University updated!", "success");
         } else {
-          await api("/api/admin/universities", { method: "POST", body: JSON.stringify(payload) });
+          await api("/api/manage/universities", { method: "POST", body: JSON.stringify(payload) });
           toast("University created!", "success");
         }
         closeModal();
@@ -876,7 +879,7 @@
         <label class="field">
           <span>Role</span>
           <select id="usRole">
-            <option value="uploader" ${user?.role === "uploader" || !user ? "selected" : ""}>Uploader (can add &amp; manage own study materials)</option>
+            <option value="uploader" ${user?.role === "uploader" || !user ? "selected" : ""}>Uploader (Study Materials, Universities &amp; My Account only)</option>
             <option value="admin" ${user?.role === "admin" ? "selected" : ""}>Admin (full access including traffic, IPs &amp; users)</option>
           </select>
         </label>
@@ -943,6 +946,11 @@
       $("#setNotifLinkText").value = settings.notificationLinkText || "";
       $("#setNotifUrl").value = settings.notificationUrl || "";
       $("#setTelegramUrl").value = settings.telegramUrl || "";
+      $("#setMaintEnabled").checked = Boolean(settings.maintenanceEnabled);
+      $("#setMaintTitle").value = settings.maintenanceTitle || "";
+      $("#setMaintEta").value = settings.maintenanceEta || "";
+      $("#setMaintMessage").value = settings.maintenanceMessage || "";
+      $("#maintBadge").hidden = !settings.maintenanceEnabled;
     } catch (err) {
       toast(err.message, "error");
     }
@@ -963,9 +971,14 @@
           notificationText: $("#setNotifText").value.trim(),
           notificationLinkText: $("#setNotifLinkText").value.trim(),
           notificationUrl: $("#setNotifUrl").value.trim(),
-          telegramUrl: $("#setTelegramUrl").value.trim()
+          telegramUrl: $("#setTelegramUrl").value.trim(),
+          maintenanceEnabled: $("#setMaintEnabled").checked,
+          maintenanceTitle: $("#setMaintTitle").value.trim(),
+          maintenanceEta: $("#setMaintEta").value.trim(),
+          maintenanceMessage: $("#setMaintMessage").value.trim()
         })
       });
+      $("#maintBadge").hidden = !$("#setMaintEnabled").checked;
       toast("Settings saved!", "success");
     } catch (err) {
       toast(err.message, "error");

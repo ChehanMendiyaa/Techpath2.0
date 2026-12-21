@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="/techpath.png">
+  <title>Maintenance Mode | TechPath</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="status-pages.css">
+</head>
+<body>
+  <main class="status-card">
+    <a class="brand" href="/">
+      <span class="brand-mark">T<span>P</span></span>
+      <span>Tech<span>Path</span></span>
+    </a>
+
+    <div class="status-emoji" aria-hidden="true">🛠️</div>
+    <div><span class="status-code maintenance">503 &bull; Scheduled Maintenance</span></div>
+    <h1 id="maintTitle">We'll be right back!</h1>
+    <p id="maintMessage">TechPath is currently undergoing scheduled maintenance to bring you fresh papers and improvements. Please check back shortly.</p>
+
+    <div id="maintEtaWrap" class="eta-pill" hidden>
+      <span aria-hidden="true">⏱</span>
+      <span id="maintEta"></span>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="button primary" id="retryBtn">Try Again &#8635;</button>
+      <a class="button secondary" id="maintTelegram" href="https://t.me/+YDhQcx47eoIxYzc1" target="_blank" rel="noopener noreferrer">Join Telegram Updates</a>
+    </div>
+
+    <div class="status-foot">
+      Are you an administrator? <a href="/admin">Open Admin Panel</a>
+    </div>
+  </main>
+
+  <script>
+    document.getElementById("retryBtn").addEventListener("click", () => {
+      window.location.href = "/";
+    });
+
+    fetch("/api/settings/public")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data) return;
+        if (data.maintenanceTitle) {
+          document.getElementById("maintTitle").textContent = data.maintenanceTitle;
+        }
+        if (data.maintenanceMessage) {
+          document.getElementById("maintMessage").textContent = data.maintenanceMessage;
+        }
+        if (data.maintenanceEta) {
+          document.getElementById("maintEta").textContent = "Estimated return: " + data.maintenanceEta;
+          document.getElementById("maintEtaWrap").hidden = false;
+        }
+        if (data.telegramUrl) {
+          try {
+            const u = new URL(data.telegramUrl);
+            if (u.protocol === "https:" || u.protocol === "http:") {
+              document.getElementById("maintTelegram").href = u.href;
+            }
+          } catch {}
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
