@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="/techpath.png">
+  <title>Admin Panel | TechPath</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="login-screen">
+    <div class="login-card">
+      <div class="brand-row">
+        <span class="brand-mark">T<span>P</span></span>
+        <span class="brand-text">Tech<span>Path</span> <small>Console</small></span>
+      </div>
+      <h1>Sign in</h1>
+      <p class="muted">Manage study materials, users, universities, and traffic analytics.</p>
+      <form id="loginForm">
+        <label class="field">
+          <span>Email</span>
+          <input id="loginEmail" type="email" autocomplete="email" required placeholder="admin@techpath.site">
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="••••••••">
+        </label>
+        <div id="loginError" class="alert error" hidden></div>
+        <button type="submit" class="btn primary full" id="loginSubmitBtn">Sign in &#8594;</button>
+      </form>
+      <a href="/" class="login-back">&#8592; Back to public website</a>
+    </div>
+  </div>
+
+  <!-- APP VIEW -->
+  <div id="appView" class="admin-shell" hidden>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <a href="/" class="brand-row" target="_blank" rel="noopener">
+          <span class="brand-mark">T<span>P</span></span>
+          <span class="brand-text">Tech<span>Path</span></span>
+        </a>
+        <button type="button" class="sidebar-close" id="sidebarClose" aria-label="Close menu">&times;</button>
+      </div>
+
+      <nav class="side-nav" id="sideNav">
+        <button class="nav-item" data-tab="overview" data-role="admin">
+          <span class="nav-ico">📊</span> Overview
+        </button>
+        <button class="nav-item" data-tab="traffic" data-role="admin">
+          <span class="nav-ico">🌐</span> Traffic &amp; IPs
+        </button>
+        <button class="nav-item" data-tab="uploader-home" data-role="uploader">
+          <span class="nav-ico">🏠</span> Dashboard
+        </button>
+        <button class="nav-item" data-tab="materials" data-role="any">
+          <span class="nav-ico">📚</span> Study Materials
+        </button>
+        <button class="nav-item" data-tab="universities" data-role="admin">
+          <span class="nav-ico">🎓</span> Universities
+        </button>
+        <button class="nav-item" data-tab="users" data-role="admin">
+          <span class="nav-ico">👥</span> Users
+        </button>
+        <button class="nav-item" data-tab="settings" data-role="admin">
+          <span class="nav-ico">⚙️</span> Settings
+        </button>
+        <button class="nav-item" data-tab="account" data-role="any">
+          <span class="nav-ico">🔐</span> My Account
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="user-avatar" id="userAvatar">A</div>
+          <div class="user-info">
+            <strong id="userName">User</strong>
+            <span id="userRoleBadge" class="role-badge">ADMIN</span>
+          </div>
+        </div>
+        <button type="button" class="btn ghost full" id="logoutBtn">Sign out</button>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">&#9776;</button>
+        <h2 id="pageTitle">Overview</h2>
+        <div class="topbar-actions">
+          <a href="/" target="_blank" rel="noopener" class="btn secondary sm">View Site &#8599;</a>
+          <button type="button" class="btn primary sm" id="quickAddMaterialBtn">+ Upload Material</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- OVERVIEW TAB (ADMIN) -->
+        <section class="tab-panel" id="tab-overview" hidden>
+          <div class="kpi-grid" id="overviewKpis"></div>
+
+          <div class="panel-grid two">
+            <div class="card">
+              <div class="card-head">
+                <h3>Daily Traffic (Last 14 Days)</h3>
+                <button type="button" class="btn secondary sm" id="refreshOverviewBtn">Refresh</button>
+              </div>
+              <div id="dailyChart" class="bar-chart"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Device &amp; Browser Breakdown (30d)</h3></div>
+              <div id="breakdownWrap" class="breakdown-wrap"></div>
+            </div>
+          </div>
+
+          <div class="panel-grid two">
+            <div class="card">
+              <div class="card-head"><h3>Top Pages (30d)</h3></div>
+              <div class="table-wrap"><table class="data-table" id="topPagesTable"></table></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Most Viewed Study Materials</h3></div>
+              <div class="table-wrap"><table class="data-table" id="topResourcesTable"></table></div>
+            </div>
+          </div>
+
+          <div class="panel-grid two">
+            <div class="card">
+              <div class="card-head"><h3>Top Visitor IPs (30d)</h3></div>
+              <div class="table-wrap"><table class="data-table" id="topIpsTable"></table></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Top Countries (30d)</h3></div>
+              <div class="table-wrap"><table class="data-table" id="topCountriesTable"></table></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TRAFFIC & IPS TAB (ADMIN) -->
+        <section class="tab-panel" id="tab-traffic" hidden>
+          <div class="subtab-bar">
+            <button type="button" class="subtab active" data-subtab="logs">Live Access Log</button>
+            <button type="button" class="subtab" data-subtab="ips">Unique Visitor IPs</button>
+            <div class="subtab-spacer"></div>
+            <a class="btn secondary sm" href="/api/admin/traffic/export" download>Export CSV</a>
+            <button type="button" class="btn danger sm" id="clearOldTrafficBtn">Clear &gt;30d Logs</button>
+          </div>
+
+          <div id="trafficLogsView">
+            <div class="card filter-bar">
+              <input type="search" id="tfIp" placeholder="Filter IP address...">
+              <input type="search" id="tfPath" placeholder="Filter path (/resources...)">
+              <select id="tfEvent">
+                <option value="all">All events</option>
+                <option value="pageview">Page views</option>
+                <option value="resource_click">Material clicks</option>
+              </select>
+              <select id="tfDevice">
+                <option value="all">All devices</option>
+                <option value="Desktop">Desktop</option>
+                <option value="Mobile">Mobile</option>
+                <option value="Tablet">Tablet</option>
+                <option value="Bot">Bots</option>
+              </select>
+              <input type="date" id="tfFrom" title="From date">
+              <input type="date" id="tfTo" title="To date">
+              <label class="checkbox-inline"><input type="checkbox" id="tfExcludeBots"> Hide bots</label>
+              <button type="button" class="btn primary sm" id="tfApplyBtn">Apply</button>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>Traffic Logs (<span id="trafficTotal">0</span>)</h3>
+                <button type="button" class="btn secondary sm" id="trafficRefreshBtn">Refresh</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table" id="trafficTable"></table>
+              </div>
+              <div class="pagination-row" id="trafficPagination"></div>
+            </div>
+          </div>
+
+          <div id="trafficIpsView" hidden>
+            <div class="card filter-bar">
+              <input type="search" id="ipSearch" placeholder="Search IP address...">
+              <select id="ipDays">
+                <option value="1">Last 24 hours</option>
+                <option value="7">Last 7 days</option>
+                <option value="30" selected>Last 30 days</option>
+                <option value="90">Last 90 days</option>
+              </select>
+              <button type="button" class="btn primary sm" id="ipApplyBtn">Load IPs</button>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Unique Visitor IPs</h3></div>
+              <div class="table-wrap">
+                <table class="data-table" id="uniqueIpsTable"></table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- UPLOADER DASHBOARD TAB -->
+        <section class="tab-panel" id="tab-uploader-home" hidden>
+          <div class="kpi-grid" id="uploaderKpis"></div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Your Recent Uploads</h3>
+              <button type="button" class="btn primary sm" id="uploaderAddBtn">+ Upload Material</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="uploaderRecentTable"></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- STUDY MATERIALS TAB (ADMIN + UPLOADER) -->
+        <section class="tab-panel" id="tab-materials" hidden>
+          <div class="card filter-bar">
+            <input type="search" id="matSearch" placeholder="Search title, subject, URL...">
+            <select id="matSubject">
+              <option value="All">All subjects</option>
+              <option>Engineering Technology</option>
+              <option>Science for Technology</option>
+              <option>Information & Communication Technology</option>
+              <option>Bio Systems Technology</option>
+              <option>Agricultural Science</option>
+            </select>
+            <select id="matType">
+              <option value="All">All types</option>
+              <option>Past Paper</option>
+              <option>Textbook</option>
+              <option>Teachers' Guide</option>
+              <option>Model Paper</option>
+              <option>Question-wise Paper</option>
+              <option>Province Paper</option>
+              <option>Extra Notes</option>
+            </select>
+            <select id="matMedium">
+              <option value="All">All mediums</option>
+              <option>Sinhala</option>
+              <option>English</option>
+              <option>Tamil</option>
+            </select>
+            <label class="checkbox-inline"><input type="checkbox" id="matMine"> My uploads only</label>
+            <button type="button" class="btn primary sm" id="addMaterialBtn">+ Add Material</button>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Study Materials (<span id="matTotal">0</span>)</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="materialsTable"></table>
+            </div>
+            <div class="pagination-row" id="materialsPagination"></div>
+          </div>
+        </section>
+
+        <!-- UNIVERSITIES TAB (ADMIN) -->
+        <section class="tab-panel" id="tab-universities" hidden>
+          <div class="card">
+            <div class="card-head">
+              <h3>Universities &amp; Degree Pathways</h3>
+              <button type="button" class="btn primary sm" id="addUniBtn">+ Add University</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="universitiesTable"></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- USERS TAB (ADMIN) -->
+        <section class="tab-panel" id="tab-users" hidden>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Users &amp; Uploaders</h3>
+                <p class="muted sm-text">Create uploader accounts so contributors can add and manage their own study materials.</p>
+              </div>
+              <button type="button" class="btn primary sm" id="addUserBtn">+ Create User</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="usersTable"></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS TAB (ADMIN) -->
+        <section class="tab-panel" id="tab-settings" hidden>
+          <form id="settingsForm" class="card form-card">
+            <h3>Traffic, Privacy &amp; Site Settings</h3>
+
+            <div class="setting-row">
+              <div>
+                <strong>Enable IP &amp; Traffic Logging</strong>
+                <p class="muted sm-text">Log visitor IP addresses, pages visited, referrer, browser/device, and resource clicks.</p>
+              </div>
+              <input type="checkbox" id="setIpLogging" class="toggle">
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <strong>Approximate Geo Lookup (Country/City)</strong>
+                <p class="muted sm-text">Uses proxy headers (Cloudflare/Vercel) automatically, or falls back to ip-api.com lookup for public IPs.</p>
+              </div>
+              <input type="checkbox" id="setGeoLookup" class="toggle">
+            </div>
+
+            <label class="field">
+              <span>IP Log Retention Days (0 = keep forever)</span>
+              <input type="number" id="setRetentionDays" min="0" max="3650" value="90">
+            </label>
+
+            <div class="setting-row">
+              <div>
+                <strong>Show Privacy Notice Toast</strong>
+                <p class="muted sm-text">Displays a small one-time notice informing visitors that IP/visit info is logged.</p>
+              </div>
+              <input type="checkbox" id="setPrivacyEnabled" class="toggle">
+            </div>
+
+            <label class="field">
+              <span>Privacy Notice Text</span>
+              <textarea id="setPrivacyText" rows="2"></textarea>
+            </label>
+
+            <hr class="divider">
+
+            <div class="setting-row">
+              <div>
+                <strong>Homepage Notification Banner</strong>
+                <p class="muted sm-text">Shows a dismissible banner at the top of the homepage.</p>
+              </div>
+              <input type="checkbox" id="setNotifEnabled" class="toggle">
+            </div>
+
+            <div class="form-grid two">
+              <label class="field">
+                <span>Banner Text</span>
+                <input type="text" id="setNotifText">
+              </label>
+              <label class="field">
+                <span>Banner Link Text</span>
+                <input type="text" id="setNotifLinkText">
+              </label>
+            </div>
+
+            <div class="form-grid two">
+              <label class="field">
+                <span>Banner Link URL</span>
+                <input type="url" id="setNotifUrl">
+              </label>
+              <label class="field">
+                <span>Floating Telegram Button URL</span>
+                <input type="url" id="setTelegramUrl">
+              </label>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn primary">Save Settings</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- MY ACCOUNT TAB (ANY) -->
+        <section class="tab-panel" id="tab-account" hidden>
+          <form id="passwordForm" class="card form-card" style="max-width:520px;">
+            <h3>Change Password</h3>
+            <label class="field">
+              <span>Current Password</span>
+              <input type="password" id="curPassword" required autocomplete="current-password">
+            </label>
+            <label class="field">
+              <span>New Password (min 8 characters)</span>
+              <input type="password" id="newPassword" required minlength="8" autocomplete="new-password">
+            </label>
+            <label class="field">
+              <span>Confirm New Password</span>
+              <input type="password" id="confirmPassword" required minlength="8" autocomplete="new-password">
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="btn primary">Update Password</button>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modalBackdrop" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3 id="modalTitle">Modal</h3>
+        <button type="button" class="modal-close" id="modalClose" aria-label="Close">&times;</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="admin.js"></script>
+</body>
+</html>

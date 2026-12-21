@@ -1,238 +1,98 @@
-# TechPath – A/L Technology Resource Hub
+# TechPath – Dynamic A/L Technology Resource Hub
 
-A web-based educational resource platform designed for Sri Lankan G.C.E. Advanced Level (A/L) Technology students. The platform provides easy access to study materials, allowing students to search, browse, and download academic resources from a centralized location.
+A full-stack educational resource platform for Sri Lankan G.C.E. Advanced Level (A/L) Technology students, powered by **Node.js, Express, and MongoDB Atlas**.
 
-## Overview
-
-TechPath was developed as part of the **BAWA** fundraising initiative organized by the Faculty of Technology, University of Ruhuna.
-
-As part of the event, QR codes were printed on BAWA promotional stickers. When scanned, users are directed to this platform, where they can access a collection of educational resources relevant to A/L Technology subjects.
-
-The project was built as a static website to ensure:
-
-- Low hosting costs
-- Fast performance
-- Easy maintenance
-- High accessibility
-- No server-side infrastructure requirements
-
-All resources are managed through JavaScript and distributed using Google Drive links.
+Study materials (Google Drive links) and university degree pathways are served dynamically from MongoDB, and the built-in **Admin & Uploader Panel** (`/admin`) lets admins manage content, create uploader accounts, and monitor website traffic & visitor IPs.
 
 ---
 
 ## Features
 
-- 📱 Mobile-responsive design
-- ⚡ Fast-loading static architecture
-- 🔍 Resource search and filtering
-- 📚 Subject-wise resource organization
-- ☁️ Google Drive integration
-- 🎓 Designed specifically for A/L Technology students
-- 🌐 Accessible through QR codes
-- 🛠️ Easy resource management
-- 🚀 Deployable on any static hosting platform
-
-
----
-
-## Available Resources
-
-The platform provides access to:
-
-- Past Papers
-- Textbooks
-- Teachers' Guides
-- Model Papers
-- Provincial Papers
-- Extra Notes
+- **Fully Dynamic Catalog:** All study materials and university courses live in MongoDB (no hardcoded `resources.js`).
+- **Role-Based Admin Panel (`/admin`):**
+  - **Admin** — Full access: dashboard analytics, live traffic & IP logs, unique IP aggregation, CSV export, user management, study materials CRUD, universities & courses CRUD, and site/privacy settings.
+  - **Uploader** — Can log in, upload new study materials (Google Drive URLs), and edit/delete their own uploads.
+- **Traffic & Visitor IP Analytics:** Logs visitor IP, page/path, referrer, browser/OS/device, resource clicks, timestamp, and optional approximate location (country/city/ISP) with:
+  - Live toggle to enable/disable IP logging
+  - Configurable retention days (MongoDB TTL auto-cleanup; `0` = keep forever)
+  - Optional dismissible privacy notice toast for visitors
+  - CSV export & manual cleanup of old logs
+- **Zero File Storage Cost:** Study materials continue using Google Drive URLs, while clicks are counted and logged via `/api/resources/:id/open`.
+- **Responsive Public Site:** Landing page, paginated/searchable library (`resources.html`), subject views (`subject.html`), and university pathways (`university.html`).
 
 ---
 
-## Subjects
+## Quick Start
 
-- Engineering Technology
-- Science for Technology
-- Information & Communication Technology (ICT)
-- Bio Systems Technology
-- Agricultural Science
-
----
-
-## Live Website
-
-🌐 **Website:** https://techpath.site
-
----
-
-## Technology Stack
-
-- HTML5
-- CSS3
-- JavaScript (Vanilla JS)
-- Google Drive (Resource Storage)
-- GitHub Pages (Hosting)
-- Cloudflare DNS
-
----
-
-## Project Structure
-
-```text
-/
-├── CNAME
-├── README.md
-├── PROJECT_1_NOTES.md
-├── index.html
-├── resources.html
-├── subject.html
-├── university.html
-├── app.js
-├── library.js
-├── resources.js
-├── subject.js
-├── university.js
-└── styles.css
-```
-
----
-
-## Getting Started
-
-### Run Locally
-
-Clone the repository:
-
+### 1. Install dependencies
 ```bash
-git clone https://github.com/ChehanMendiyaa/Techpath.git
+npm install
 ```
 
-Navigate to the project folder:
-
+### 2. Move/copy shared static assets into `public/` (if not already present)
 ```bash
-cd Techpath
+cp styles.css techpath.png public/
+```
+*(On Windows PowerShell: `Copy-Item styles.css, techpath.png public\`)*
+
+### 3. Configure `.env`
+Copy `.env.example` to `.env` and fill in your MongoDB Atlas URI and a strong random `JWT_SECRET`:
+```env
+PORT=3000
+NODE_ENV=development
+TRUST_PROXY=true
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/techpath?retryWrites=true&w=majority
+JWT_SECRET=your-long-random-secret-key
+ADMIN_NAME=TechPath Admin
+ADMIN_EMAIL=admin@techpath.site
+ADMIN_PASSWORD=ChangeMeStrong!2026
 ```
 
-Open `index.html` in your preferred web browser.
-
----
-
-## Subject Pages
-
-Subject-specific resources are displayed through `subject.html`.
-
-Example:
-
-```text
-subject.html?subject=Bio%20Systems%20Technology
+### 4. Seed MongoDB from legacy `resources.js`
+This safely imports all 333 study resources and 11 universities into MongoDB (cleaning trailing spaces, normalizing `/drive/u/4/`, and fixing known year typos) and creates the initial Admin account:
+```bash
+npm run seed
 ```
+*(The seed script is idempotent — running it again skips existing items.)*
+
+### 5. Run the server
+```bash
+npm run dev    # development with auto-reload
+npm start      # production
+```
+- Public site: `http://localhost:3000`
+- Admin / Uploader Panel: `http://localhost:3000/admin`
 
 ---
 
-## Managing Resources
+## Key API Routes
 
-All educational resources are stored within `resources.js`.
-
-To add a new resource:
-
-1. Open `resources.js`
-2. Copy an existing resource object
-3. Update the following fields:
-   - Title
-   - Type
-   - Subject
-   - Year
-   - Medium
-   - Drive URL
-4. Upload the file to Google Drive
-5. Set sharing permission to **Anyone with the link can view**
-6. Paste the sharing link into the `driveUrl` field
-
-### Resource Types
-
-- Past Papers
-- Textbooks
-- Teachers' Guides
-- Model Papers
-- Provincial Papers
-- Extra Notes
-
-###  Subjects
-
-- Engineering Technology
-- Science for Technology
-- Information & Communication Technology
-- Bio Systems Technology
-- Agricultural Science
+| Access | Route | Purpose |
+| --- | --- | --- |
+| Public | `GET /api/meta` | Resource types, subjects, mediums, year range & counts |
+| Public | `GET /api/settings/public` | Banner & privacy notice settings |
+| Public | `GET /api/resources` | Search, filter, sort & paginate study materials |
+| Public | `GET /api/resources/:id/open` | Increment click count, log IP, redirect to Google Drive |
+| Public | `GET /api/universities` / `:code` | List universities & degree courses |
+| Auth | `POST /api/auth/login`, `logout`, `GET /me`, `PUT /password` | Session auth (HttpOnly JWT cookie) |
+| Uploader/Admin | `GET/POST/PUT/DELETE /api/materials` | Manage study materials (uploaders edit/delete own) |
+| Admin | `GET /api/admin/overview` | Dashboard KPIs, 14d chart, top pages/IPs/countries |
+| Admin | `GET/DELETE /api/admin/traffic`, `/ips`, `/export` | Traffic & visitor IP logs + CSV export |
+| Admin | `GET/POST/PUT/DELETE /api/admin/users` | Create & manage uploader/admin accounts |
+| Admin | `GET/POST/PUT/DELETE /api/admin/universities` | Manage universities & courses |
+| Admin | `GET/PUT /api/admin/settings` | Toggle IP logging, retention, geo lookup & banner |
 
 ---
 
-## Deployment
+## Deployment Notes
 
-This project can be deployed on any static hosting platform, including:
-
-- GitHub Pages
-- Netlify
-- Cloudflare Pages
-- Vercel
-
-No backend services, databases, or server-side processing are required.
-
----
-
-## Project Highlights
-
-- Developed as a fully static web application
-- Designed specifically for Sri Lankan A/L Technology students
-- Mobile-first responsive design
-- QR-code-based resource distribution
-- Cost-effective architecture with zero backend expenses
-- Easy content management through JavaScript configuration
-- Fast and lightweight user experience
-
----
-
-## Future Improvements
-
-- Advanced search functionality
-- Resource request system
-- Resource popularity tracking
-- Dark mode support
-- Multi-language interface
-- Offline resource catalog
-
----
-
-## Author
-
-**Chehan Mendiya**
-
-BICT Undergraduate  
-Faculty of Technology  
-University of Ruhuna
-
----
-
-## Acknowledgements
-
-Special thanks to the Faculty of Technology, University of Ruhuna, and the organizers of the BAWA fundraising initiative for providing the inspiration and opportunity to develop this project.
-
-Special thanks to:
-
-- The Faculty of Technology, University of Ruhuna, for providing the inspiration and opportunity to develop this project through the **BAWA Fundraising Initiative**.
-- The Brothers and Sisters in Uni ❤️  who shared educational materials and supported to the resource collection process.
-- All individuals who contributed by finding, organizing, verifying, and sharing past papers, textbooks, teachers' guides, model papers, and other learning resources included in this platform.
-- Everyone who provided feedback, suggestions, and encouragement throughout the development of the project.
-
-Their contributions have helped make TechPath a valuable educational resource for Sri Lankan G.C.E. Advanced Level (A/L) Technology students.
+- Deploy to any Node.js host (Render, Railway, Fly.io, VPS) with `MONGODB_URI`, `JWT_SECRET`, `NODE_ENV=production`, and `TRUST_PROXY=true`.
+- Keep `TRUST_PROXY=true` behind Cloudflare/Render/Nginx so visitor IPs reflect the real client IP (not the proxy's IP).
+- MongoDB Atlas: allow your host's outbound IP (or `0.0.0.0/0` with strong credentials) in **Network Access**.
+- Remember to remove the legacy root static files (`index.html`, `resources.js`, etc.) once verified inside `public/`, and keep `.env` out of Git.
 
 ---
 
 ## License
 
-This project is released under the MIT License.
-
-Feel free to use, modify, and distribute this project with proper attribution.
-
----
-
-⭐ If you find this project useful, consider giving it a star on GitHub.
+MIT License
