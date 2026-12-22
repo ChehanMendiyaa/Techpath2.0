@@ -2605,3 +2605,56 @@ a.page-btn {
   box-shadow: none;
   pointer-events: none;
 }
+
+.footer-top > div:first-child p {
+  font-size: 14px;
+  color: #a6a6b3;
+}
+.footer-links h4,
+.footer-cta p {
+  font-size: 13px;
+}
+.footer-links a {
+  font-size: 14px;
+  color: #c2c2ce;
+}
+.footer-bottom {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 13.5px;
+  color: #b4b4c2;
+}
+.footer-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid #353543;
+  background: #1d1d26;
+  color: #d8d8e4;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color 0.2s, background-color 0.2s, color 0.2s, transform 0.2s;
+}
+.footer-author strong {
+  color: #ffffff;
+  font-weight: 700;
+}
+.footer-author:hover {
+  border-color: var(--coral);
+  background: #252531;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+@media (max-width: 480px) {
+  .footer-bottom {
+    font-size: 13px;
+  }
+  .footer-author {
+    font-size: 12.5px;
+    padding: 7px 13px;
+  }
+}
