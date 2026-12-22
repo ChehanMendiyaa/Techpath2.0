@@ -219,4 +219,4 @@ Their contributions have helped make TechPath a valuable educational resource fo
 ## Author & License
 
 - **Developed by:** [@mantexz](https://github.com/mantexz)
-- **License:** MIT License
+- **License:** [MIT License](LICENSE)
