@@ -74,7 +74,7 @@ async function renderSubjectResources() {
   if (term) qs.set("q", term);
   if (activeType !== "All") qs.set("type", activeType);
 
-  renderLoadingSkeleton(grid, 6);
+  if (!grid.children.length) renderLoadingSkeleton(grid, 6);
   emptyState.hidden = true;
 
   try {

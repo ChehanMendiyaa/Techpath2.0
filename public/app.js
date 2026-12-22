@@ -14,7 +14,7 @@ const grid = document.querySelector("#resourceGrid");
 const subjectGrid = document.querySelector("#subjectGrid");
 
 async function loadHomepageData() {
-  renderLoadingSkeleton(grid, 9);
+  if (!grid.children.length) renderLoadingSkeleton(grid, 9);
   try {
     const [meta, settings, resResponse] = await Promise.all([
       loadMeta(),
@@ -66,22 +66,22 @@ async function loadHomepageData() {
             ? s.displayLines.map(escapeHtml).join("<br>")
             : escapeHtml(s.name);
         return `
-          <button class="subject-card ${escapeHtml(s.colorClass || "coral")} reveal" data-subject-slug="${escapeHtml(s.slug)}">
+          <a class="subject-card ${escapeHtml(s.colorClass || "coral")} reveal" href="/subjects/${encodeURIComponent(s.slug)}" data-subject-slug="${escapeHtml(s.slug)}">
             <span class="subject-icon">${escapeHtml(s.icon || "📘")}</span>
             <small>${escapeHtml(s.code)}</small>
             <h3>${titleHtml}</h3>
             <span class="card-arrow">&#8599;</span>
-          </button>`;
+          </a>`;
       });
 
       if (!settings || settings.showUniversityCard !== false) {
         subjectCards.push(`
-          <button class="subject-card pink reveal" data-href="/universities">
+          <a class="subject-card pink reveal" href="/universities" data-href="/universities">
             <span class="subject-icon">&#127891;</span>
             <small>UNI</small>
             <h3>University &amp;<br>Degrees</h3>
             <span class="card-arrow">&#8599;</span>
-          </button>`);
+          </a>`);
       }
 
       subjectGrid.innerHTML = subjectCards.join("");
@@ -90,10 +90,6 @@ async function loadHomepageData() {
       subjectGrid.querySelectorAll(".subject-card").forEach((card) => {
         observer.observe(card);
         if (supportsTilt) addTilt(card);
-        card.addEventListener("click", () => {
-          if (card.dataset.href) window.location.href = card.dataset.href;
-          else window.location.href = `/subjects/${encodeURIComponent(card.dataset.subjectSlug)}`;
-        });
       });
     }
 
