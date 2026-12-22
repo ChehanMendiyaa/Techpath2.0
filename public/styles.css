@@ -2658,3 +2658,121 @@ a.page-btn {
     padding: 7px 13px;
   }
 }
+
+.footer-email {
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--yellow);
+  background: #232330;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  text-decoration: none;
+  transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+.footer-email svg {
+  color: var(--yellow);
+  flex-shrink: 0;
+}
+.footer-email:hover {
+  background: #2d2d3d;
+  color: var(--yellow);
+  transform: translateY(-1px);
+  box-shadow: 3px 3px 0 var(--yellow);
+}
+
+.contribute-section {
+  padding-bottom: 90px;
+}
+.contribute-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 36px;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, var(--paper) 0%, #fff7db 100%);
+  border: 2px solid var(--ink);
+  border-radius: 26px;
+  padding: 46px 48px;
+  box-shadow: 10px 10px 0 var(--ink);
+}
+.contribute-inline {
+  margin-top: 60px;
+}
+.contribute-copy {
+  max-width: 600px;
+}
+.contribute-copy .overline {
+  margin-bottom: 10px;
+}
+.contribute-copy h3 {
+  font: 700 clamp(26px, 3.4vw, 38px)/1.12 "Space Grotesk";
+  letter-spacing: -1.4px;
+  margin: 0 0 12px;
+  color: var(--ink);
+}
+.contribute-copy p:last-child {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: #3a3942;
+}
+.contribute-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  flex-shrink: 0;
+}
+.contribute-email-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 20px;
+  border-radius: 14px;
+  border: 1.5px solid var(--ink);
+  background: var(--yellow);
+  color: var(--ink);
+  font: 700 17px "Space Grotesk";
+  text-decoration: none;
+  box-shadow: 4px 4px 0 var(--ink);
+  transition: transform 0.18s, box-shadow 0.18s;
+}
+.contribute-email-pill:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.contribute-btn {
+  padding: 16px 26px;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.footer-contribute {
+  margin: 16px 0 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #c8c8d4;
+}
+@media (max-width: 680px) {
+  .contribute-section {
+    padding-bottom: 60px;
+  }
+  .contribute-card {
+    padding: 30px 22px;
+    gap: 22px;
+    border-radius: 20px;
+  }
+  .contribute-actions,
+  .contribute-email-pill,
+  .contribute-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .contribute-email-pill {
+    font-size: 15px;
+  }
+}
