@@ -2579,3 +2579,9 @@ body {
     text-align: center;
   }
 }
+
+
+a.subject-card {
+  display: block;
+  text-decoration: none;
+}

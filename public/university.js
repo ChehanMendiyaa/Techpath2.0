@@ -93,20 +93,14 @@ async function loadUniversityList() {
     universityGrid.innerHTML = (data.items || [])
       .map(
         (uni) => `
-      <button class="subject-card ${escapeHtml(uni.colorClass || "coral")} reveal" data-uni="${escapeHtml(uni.code)}">
+      <a class="subject-card ${escapeHtml(uni.colorClass || "coral")} reveal" href="/universities/${encodeURIComponent(uni.code)}" data-uni="${escapeHtml(uni.code)}">
         <span class="subject-icon">${escapeHtml(uni.logo || "🎓")}</span>
         <small>${escapeHtml(uni.shortName)}</small>
         <h3>${escapeHtml(uni.name)}</h3>
         <span class="card-arrow">&#8599;</span>
-      </button>`
+      </a>`
       )
       .join("");
-
-    document.querySelectorAll("[data-uni]").forEach((card) => {
-      card.addEventListener("click", () => {
-        window.location.href = `/universities/${encodeURIComponent(card.dataset.uni)}`;
-      });
-    });
 
     if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
       document.querySelectorAll("[data-uni]").forEach(addTilt);
