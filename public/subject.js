@@ -50,6 +50,23 @@ function setSubjectType(type) {
   activeType = type;
 }
 
+const MEDIUM_ORDER = ["Sinhala", "English", "Tamil"];
+
+function formatList(items) {
+  const list = [...new Set((items || []).filter(Boolean))].sort((a, b) => {
+    const ia = MEDIUM_ORDER.indexOf(a);
+    const ib = MEDIUM_ORDER.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.localeCompare(b);
+  });
+  if (list.length === 0) return "";
+  if (list.length === 1) return list[0];
+  if (list.length === 2) return `${list[0]} and ${list[1]}`;
+  return `${list.slice(0, -1).join(", ")}, and ${list[list.length - 1]}`;
+}
+
 async function loadSubjectStats() {
   if (!currentSubjectObj) return;
   try {
@@ -57,9 +74,26 @@ async function loadSubjectStats() {
     if (!res.ok) return;
     const data = await res.json();
     const items = data.items || [];
+    const mediums = [...new Set(items.map((i) => i.medium).filter(Boolean))];
+    const years = [...new Set(items.map((i) => i.year).filter(Boolean))].sort((a, b) => a - b);
+
     document.querySelector("#subjectCount").textContent = data.total ?? items.length;
-    document.querySelector("#subjectMediums").textContent = new Set(items.map((i) => i.medium)).size;
-    document.querySelector("#subjectYears").textContent = new Set(items.map((i) => i.year).filter(Boolean)).size;
+    if (items.length >= (data.total ?? items.length)) {
+      document.querySelector("#subjectMediums").textContent = mediums.length;
+      document.querySelector("#subjectYears").textContent = years.length;
+    }
+
+    if (mediums.length) {
+      const mediumText = formatList(mediums);
+      const yearSpan =
+        years.length >= 2
+          ? ` (${years[0]}–${years[years.length - 1]})`
+          : years.length === 1
+          ? ` (${years[0]})`
+          : "";
+      document.querySelector("#subjectIntro").textContent =
+        `Access ${currentSubjectObj.name} (${currentSubjectObj.code}) past papers, textbooks, teachers' guides and model papers available in ${mediumText} medium${yearSpan}.`;
+    }
   } catch {}
 }
 
@@ -67,7 +101,7 @@ async function renderSubjectResources() {
   if (!currentSubjectObj) return;
   const qs = new URLSearchParams({
     subject: currentSubjectObj.name,
-    limit: "120",
+    limit: "500",
     sort: "newest"
   });
   const term = search.value.trim();
@@ -123,13 +157,14 @@ document.querySelectorAll("[data-subject-type]").forEach((link) => {
     return;
   }
 
-  document.title = `${currentSubjectObj.name} Materials | TechPath`;
-  document.querySelector("#subjectTitle").textContent = currentSubjectObj.name;
+  document.title = `${currentSubjectObj.name} (${currentSubjectObj.code}) Past Papers | TechPath`;
+  document.querySelector("#subjectTitle").textContent = `${currentSubjectObj.name} (${currentSubjectObj.code}) Past Papers`;
   document.querySelector("#materialsHeading").textContent = `${currentSubjectObj.code} materials`;
   document.querySelector("#subjectCodeLarge").textContent = currentSubjectObj.code;
-  document.querySelector("#subjectIntro").textContent =
-    currentSubjectObj.description ||
-    `Find ${currentSubjectObj.name} past papers, textbooks, teachers' guides and model papers in one focused page.`;
+  if (!document.querySelector("#subjectIntro").textContent.includes(`(${currentSubjectObj.code})`)) {
+    document.querySelector("#subjectIntro").textContent =
+      `Access ${currentSubjectObj.name} (${currentSubjectObj.code}) past papers, textbooks, teachers' guides and model papers in one focused collection.`;
+  }
 
   const initialType = params.get("type");
   if (initialType) setSubjectType(initialType);

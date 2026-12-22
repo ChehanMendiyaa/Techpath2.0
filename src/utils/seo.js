@@ -4,12 +4,13 @@ const { Resource } = require("../models/Resource");
 const Subject = require("../models/Subject");
 const University = require("../models/University");
 const ResourceType = require("../models/ResourceType");
-const Medium = require("../models/Medium");
+const Setting = require("../models/Setting");
 const { getCachedSettings } = require("./settingsCache");
 const { isValidObjectId } = require("./validate");
 
 const publicDir = path.join(__dirname, "..", "..", "public");
 const templateCache = new Map();
+const MEDIUM_ORDER = ["Sinhala", "English", "Tamil"];
 
 function getSiteUrl() {
   const configured = String(process.env.SITE_URL || "https://techpath.site").trim();
@@ -29,10 +30,29 @@ function safeJsonLd(data) {
   return JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
 }
 
-function truncateText(text, maxLen = 158) {
+function truncateText(text, maxLen = 160) {
   const clean = String(text || "").replace(/\s+/g, " ").trim();
   if (clean.length <= maxLen) return clean;
   return clean.slice(0, maxLen - 1).trimEnd() + "…";
+}
+
+function sortMediums(mediums) {
+  return [...new Set((mediums || []).map((m) => String(m || "").trim()).filter(Boolean))].sort((a, b) => {
+    const ia = MEDIUM_ORDER.indexOf(a);
+    const ib = MEDIUM_ORDER.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.localeCompare(b);
+  });
+}
+
+function formatList(items) {
+  const list = (items || []).filter(Boolean);
+  if (list.length === 0) return "";
+  if (list.length === 1) return list[0];
+  if (list.length === 2) return `${list[0]} and ${list[1]}`;
+  return `${list.slice(0, -1).join(", ")}, and ${list[list.length - 1]}`;
 }
 
 function readTemplate(filename) {
@@ -49,7 +69,6 @@ function readTemplate(filename) {
 function buildHeadMeta({
   title,
   description,
-  keywords = "",
   canonicalUrl,
   ogType = "website",
   imageUrl,
@@ -68,7 +87,6 @@ function buildHeadMeta({
   const lines = [
     `<title>${cleanTitle}</title>`,
     `<meta name="description" content="${cleanDesc}">`,
-    keywords ? `<meta name="keywords" content="${escapeHtml(keywords)}">` : "",
     `<meta name="robots" content="${escapeHtml(robots)}">`,
     `<meta name="theme-color" content="#ff6b4a">`,
     `<link rel="canonical" href="${cleanUrl}">`,
@@ -85,7 +103,7 @@ function buildHeadMeta({
     `<meta name="twitter:description" content="${cleanDesc}">`,
     `<meta name="twitter:image" content="${cleanImg}">`,
     `<meta name="twitter:image:alt" content="${cleanAlt}">`
-  ].filter(Boolean);
+  ];
 
   for (const schema of structuredData) {
     lines.push(`<script type="application/ld+json">${safeJsonLd(schema)}</script>`);
@@ -111,7 +129,8 @@ function buildResourcePreviewCards(items, typeMap, subjectMap) {
       const cls = typeMap.get(item.type) || "paper";
       const code = subjectMap.get(item.subject)?.code || "TECH";
       const delay = Math.min(index, 12) * 45;
-      const href = item._id ? `/api/resources/${encodeURIComponent(item._id)}/open` : item.driveUrl || "#";
+      const detailHref = item._id ? `/resources/${encodeURIComponent(item._id)}` : "/resources";
+      const driveHref = item._id ? `/api/resources/${encodeURIComponent(item._id)}/open` : item.driveUrl || "#";
       const clicksBadge =
         typeof item.clickCount === "number" && item.clickCount > 0
           ? `<span>${item.clickCount} views</span>`
@@ -129,14 +148,14 @@ function buildResourcePreviewCards(items, typeMap, subjectMap) {
         </div>
         <div class="resource-body">
           <p>${escapeHtml(item.subject)}</p>
-          <h3>${escapeHtml(item.title)}</h3>
+          <h3><a class="resource-title-link" href="${escapeHtml(detailHref)}">${escapeHtml(item.title)}</a></h3>
           <div class="resource-meta">
             <span>${escapeHtml(item.medium)}</span>
             <span>PDF / Drive</span>
             ${clicksBadge}
           </div>
         </div>
-        <a class="drive-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">
+        <a class="drive-link" href="${escapeHtml(driveHref)}" target="_blank" rel="noopener noreferrer">
           Open in Google Drive <span>&#8599;</span>
         </a>
       </article>`;
@@ -145,7 +164,7 @@ function buildResourcePreviewCards(items, typeMap, subjectMap) {
 }
 
 /**
- * Render `/` (homepage) with live settings, subject links, and structured data.
+ * Render `/` (homepage) with live settings, crawlable subject/resource links, and structured data.
  */
 async function renderHomePage() {
   const siteUrl = getSiteUrl();
@@ -154,17 +173,15 @@ async function renderHomePage() {
   let settings = {};
   let subjects = [];
   let totalResources = 0;
-  let totalUniversities = 0;
   let years = [];
   let latestResources = [];
   let typeDocs = [];
 
   try {
-    [settings, subjects, totalResources, totalUniversities, years, latestResources, typeDocs] = await Promise.all([
+    [settings, subjects, totalResources, years, latestResources, typeDocs] = await Promise.all([
       getCachedSettings(),
       Subject.find({ isPublished: true }).sort({ order: 1, name: 1 }).lean(),
       Resource.countDocuments({ isPublished: true }),
-      University.countDocuments({ isPublished: true }),
       Resource.distinct("year", { isPublished: true, year: { $ne: null } }),
       Resource.find({ isPublished: true })
         .sort({ year: -1, createdAt: -1 })
@@ -180,13 +197,12 @@ async function renderHomePage() {
   const sortedYears = years.filter(Boolean).sort((a, b) => a - b);
   const minYear = sortedYears[0];
   const maxYear = sortedYears[sortedYears.length - 1];
-  const subjectNames = subjects.map((s) => s.name).join(", ") || "ET, SFT, ICT, BST, Agricultural Science";
-  const countText = totalResources > 0 ? `${totalResources}+ free ` : "free ";
+  const countText = totalResources > 0 ? `${totalResources}+ ` : "";
 
   const description =
     settings.heroSubtitle && settings.heroSubtitle !== "Loading..."
-      ? `${settings.heroSubtitle} Access ${countText}Sri Lankan G.C.E. A/L Technology past papers, textbooks, teachers' guides & model papers for ${subjectNames}.`
-      : `Download ${countText}Sri Lankan G.C.E. A/L Technology past papers, textbooks, teachers' guides and model papers for ${subjectNames}.`;
+      ? `${settings.heroSubtitle} Browse ${countText}free Sri Lankan A/L Technology past papers, textbooks and guides.`
+      : `Access ${countText}free Sri Lankan G.C.E. A/L Technology past papers, textbooks, teachers' guides and model papers in one focused place.`;
 
   const structuredData = [
     {
@@ -216,8 +232,6 @@ async function renderHomePage() {
   html = injectSeoBlock(html, {
     title: "TechPath | Free A/L Technology Past Papers, Textbooks & Study Hub",
     description,
-    keywords:
-      "A/L Technology past papers, Sri Lanka A/L Technology, Engineering Technology, Science for Technology, Bio Systems Technology, ICT past papers, Agricultural Science, TechPath, A/L textbooks, teachers guides",
     canonicalUrl: `${siteUrl}/`,
     structuredData
   });
@@ -309,39 +323,55 @@ async function renderHomePage() {
 }
 
 /**
- * Render `/resources` with live resource/subject/medium counts and CollectionPage schema.
+ * Render `/resources` with server-rendered paginated resource links and CollectionPage schema.
  */
-async function renderResourcesPage() {
+async function renderResourcesPage(query = {}) {
   const siteUrl = getSiteUrl();
   let html = readTemplate("resources.html");
+  const PAGE_LIMIT = 24;
+  const pageNum = Math.max(1, parseInt(query.page, 10) || 1);
+  const skip = (pageNum - 1) * PAGE_LIMIT;
 
   let totalResources = 0;
   let subjects = [];
   let activeMediums = [];
+  let pageItems = [];
+  let typeDocs = [];
 
   try {
-    [totalResources, subjects, activeMediums] = await Promise.all([
+    [totalResources, subjects, activeMediums, pageItems, typeDocs] = await Promise.all([
       Resource.countDocuments({ isPublished: true }),
       Subject.find({ isPublished: true }).sort({ order: 1 }).lean(),
-      Resource.distinct("medium", { isPublished: true })
+      Resource.distinct("medium", { isPublished: true }),
+      Resource.find({ isPublished: true })
+        .sort({ year: -1, createdAt: -1 })
+        .skip(skip)
+        .limit(PAGE_LIMIT)
+        .select("title type subject year medium driveUrl clickCount")
+        .lean(),
+      ResourceType.find({ isActive: true }).lean()
     ]);
   } catch (err) {
     console.error("SEO resources render fallback:", err.message);
   }
 
-  const subjectNames = subjects.map((s) => s.name).join(", ") || "ET, SFT, ICT, BST, Agricultural Science";
+  const totalPages = Math.max(1, Math.ceil(totalResources / PAGE_LIMIT));
+  const clampedPage = Math.min(pageNum, totalPages);
+  const subjectNames = subjects.map((s) => s.name).join(", ") || "ET, SFT, ICT, BST, and Agricultural Science";
+  const pageSuffix = clampedPage > 1 ? ` — Page ${clampedPage}` : "";
   const title =
     totalResources > 0
-      ? `Resource Library (${totalResources}+ A/L Technology Materials) | TechPath`
-      : "Resource Library | TechPath";
-  const description = `Search and download ${totalResources > 0 ? `${totalResources}+ ` : ""}free Sri Lankan A/L Technology past papers, textbooks, teachers' guides, model papers and notes across ${subjectNames}.`;
+      ? `Resource Library (${totalResources}+ Materials)${pageSuffix} | TechPath`
+      : `Resource Library${pageSuffix} | TechPath`;
+  const description = `Search and download ${totalResources > 0 ? `${totalResources}+ ` : ""}free Sri Lankan A/L Technology past papers, textbooks, teachers' guides and model papers across ${subjectNames}.`;
+  const canonicalUrl = clampedPage > 1 ? `${siteUrl}/resources?page=${clampedPage}` : `${siteUrl}/resources`;
 
   const structuredData = [
     {
       "@context": "https://schema.org",
       "@type": "CollectionPage",
-      name: "TechPath Resource Library",
-      url: `${siteUrl}/resources`,
+      name: `TechPath Resource Library${pageSuffix}`,
+      url: canonicalUrl,
       description,
       isPartOf: { "@type": "WebSite", name: "TechPath", url: `${siteUrl}/` }
     },
@@ -358,20 +388,50 @@ async function renderResourcesPage() {
   html = injectSeoBlock(html, {
     title,
     description,
-    keywords: `A/L Technology resource library, past papers PDF, model papers, teachers guide, ${subjectNames}`,
-    canonicalUrl: `${siteUrl}/resources`,
+    canonicalUrl,
     structuredData
   });
 
-  if (totalResources > 0) html = replaceElementInner(html, "libraryCount", String(totalResources));
+  if (totalResources > 0) {
+    html = replaceElementInner(html, "libraryCount", String(totalResources));
+    html = replaceElementInner(html, "resultCount", String(totalResources));
+  }
   if (activeMediums.length > 0) html = replaceElementInner(html, "libraryMediums", String(activeMediums.length));
   if (subjects.length > 0) html = replaceElementInner(html, "librarySubjects", String(subjects.length));
+
+  if (pageItems.length) {
+    const typeMap = new Map(typeDocs.map((t) => [t.name, t.cssClass]));
+    const subjectMap = new Map(subjects.map((s) => [s.name, s]));
+    html = replaceElementInner(
+      html,
+      "libraryGrid",
+      buildResourcePreviewCards(pageItems, typeMap, subjectMap)
+    );
+  }
+
+  if (totalPages > 1) {
+    const prevLink =
+      clampedPage > 1
+        ? `<a class="page-btn" href="${clampedPage - 1 === 1 ? "/resources" : `/resources?page=${clampedPage - 1}`}" data-page="${clampedPage - 1}">&#8592; Prev</a>`
+        : `<span class="page-btn disabled" aria-disabled="true">&#8592; Prev</span>`;
+    const nextLink =
+      clampedPage < totalPages
+        ? `<a class="page-btn" href="/resources?page=${clampedPage + 1}" data-page="${clampedPage + 1}">Next &#8594;</a>`
+        : `<span class="page-btn disabled" aria-disabled="true">Next &#8594;</span>`;
+    html = replaceElementInner(
+      html,
+      "libraryPagination",
+      `${prevLink}<span class="page-indicator">Page <b>${clampedPage}</b> of <b>${totalPages}</b></span>${nextLink}`
+    );
+  }
 
   return html;
 }
 
 /**
- * Render `/subjects` or `/subjects/:slug`. Returns `{ notFound: true }` for unknown explicit slugs.
+ * Render `/subjects` or `/subjects/:slug`.
+ * Ensures a unique title, H1, meta description, and short visible intro per subject
+ * using subject name, short code, "past papers", and actual available mediums, plus crawlable links to every resource.
  */
 async function renderSubjectPage(rawSlug = "") {
   const siteUrl = getSiteUrl();
@@ -412,18 +472,17 @@ async function renderSubjectPage(rawSlug = "") {
   }
 
   let total = 0;
-  let mediums = [];
+  let rawMediums = [];
   let years = [];
-  let previewItems = [];
+  let subjectItems = [];
 
   try {
-    [total, mediums, years, previewItems] = await Promise.all([
+    [total, rawMediums, years, subjectItems] = await Promise.all([
       Resource.countDocuments({ isPublished: true, subject: subjectObj.name }),
       Resource.distinct("medium", { isPublished: true, subject: subjectObj.name }),
       Resource.distinct("year", { isPublished: true, subject: subjectObj.name, year: { $ne: null } }),
       Resource.find({ isPublished: true, subject: subjectObj.name })
         .sort({ year: -1, createdAt: -1 })
-        .limit(12)
         .select("title type subject year medium driveUrl clickCount")
         .lean()
     ]);
@@ -431,6 +490,8 @@ async function renderSubjectPage(rawSlug = "") {
     console.error("SEO subject items fallback:", err.message);
   }
 
+  const mediums = sortMediums(rawMediums);
+  const mediumText = formatList(mediums);
   const canonicalUrl = `${siteUrl}/subjects/${encodeURIComponent(subjectObj.slug)}`;
   const validYears = years.filter(Boolean).sort((a, b) => a - b);
   const yearSpan =
@@ -439,13 +500,21 @@ async function renderSubjectPage(rawSlug = "") {
       : validYears.length === 1
       ? ` (${validYears[0]})`
       : "";
-  const description = `${subjectObj.description || `Download ${subjectObj.name} study materials.`} ${total} free past papers, textbooks, teachers' guides & model papers${yearSpan} in ${mediums.join(", ") || "Sinhala, English & Tamil"} medium.`;
+
+  const pageTitle = `${subjectObj.name} (${subjectObj.code}) Past Papers | TechPath`;
+  const h1Text = `${subjectObj.name} (${subjectObj.code}) Past Papers`;
+  const description = mediums.length
+    ? `Browse ${total} free ${subjectObj.name} (${subjectObj.code}) past papers, textbooks and study guides in ${mediumText} medium${yearSpan} on TechPath.`
+    : `Explore free ${subjectObj.name} (${subjectObj.code}) past papers, textbooks, teachers' guides and model papers on TechPath.`;
+  const introText = mediums.length
+    ? `Access ${subjectObj.name} (${subjectObj.code}) past papers, textbooks, teachers' guides and model papers available in ${mediumText} medium${yearSpan}.`
+    : `Access ${subjectObj.name} (${subjectObj.code}) past papers, textbooks, teachers' guides and model papers in one focused collection.`;
 
   const structuredData = [
     {
       "@context": "https://schema.org",
       "@type": "CollectionPage",
-      name: `${subjectObj.name} (${subjectObj.code}) Study Materials`,
+      name: h1Text,
       url: canonicalUrl,
       description,
       isPartOf: { "@type": "WebSite", name: "TechPath", url: `${siteUrl}/` }
@@ -461,51 +530,178 @@ async function renderSubjectPage(rawSlug = "") {
     }
   ];
 
-  if (previewItems.length) {
+  if (subjectItems.length) {
     structuredData.push({
       "@context": "https://schema.org",
       "@type": "ItemList",
       name: `${subjectObj.name} Resources`,
       numberOfItems: total,
-      itemListElement: previewItems.map((r, i) => ({
+      itemListElement: subjectItems.slice(0, 50).map((r, i) => ({
         "@type": "ListItem",
         position: i + 1,
         name: r.title,
-        url: `${siteUrl}/resources?subject=${encodeURIComponent(subjectObj.name)}&q=${encodeURIComponent(r.title)}`
+        url: `${siteUrl}/resources/${encodeURIComponent(r._id)}`
       }))
     });
   }
 
   html = injectSeoBlock(html, {
-    title: `${subjectObj.name} (${subjectObj.code}) Past Papers & Notes | TechPath`,
+    title: pageTitle,
     description,
-    keywords: `${subjectObj.name}, ${subjectObj.code} past papers, ${subjectObj.code} syllabus, ${subjectObj.code} teachers guide, A/L Technology`,
     canonicalUrl,
     structuredData
   });
 
-  html = replaceElementInner(html, "subjectTitle", escapeHtml(subjectObj.name));
-  html = replaceElementInner(
-    html,
-    "subjectIntro",
-    escapeHtml(
-      subjectObj.description ||
-        `Find ${subjectObj.name} past papers, textbooks, teachers' guides and model papers in one focused page.`
-    )
-  );
+  html = replaceElementInner(html, "subjectTitle", escapeHtml(h1Text));
+  html = replaceElementInner(html, "subjectIntro", escapeHtml(introText));
   html = replaceElementInner(html, "subjectCodeLarge", escapeHtml(subjectObj.code));
   html = replaceElementInner(html, "materialsHeading", `${escapeHtml(subjectObj.code)} materials`);
   html = replaceElementInner(html, "subjectCount", String(total));
   html = replaceElementInner(html, "subjectMediums", String(mediums.length));
   html = replaceElementInner(html, "subjectYears", String(validYears.length));
 
-  if (previewItems.length) {
+  if (subjectItems.length) {
     const typeMap = new Map(typeDocs.map((t) => [t.name, t.cssClass]));
     const subjectMap = new Map(subjects.map((s) => [s.name, s]));
     html = replaceElementInner(
       html,
       "subjectResourceGrid",
-      buildResourcePreviewCards(previewItems, typeMap, subjectMap)
+      buildResourcePreviewCards(subjectItems, typeMap, subjectMap)
+    );
+  }
+
+  return { notFound: false, html };
+}
+
+/**
+ * Render `/resources/:id` dedicated crawlable page for an individual study resource.
+ */
+async function renderResourceDetailPage(rawId = "") {
+  const id = String(rawId || "").trim();
+  if (!isValidObjectId(id)) {
+    return { notFound: true };
+  }
+
+  const siteUrl = getSiteUrl();
+  let resource = null;
+  let subjects = [];
+  let typeDocs = [];
+
+  try {
+    [resource, subjects, typeDocs] = await Promise.all([
+      Resource.findOne({ _id: id, isPublished: true }).lean(),
+      Subject.find({ isPublished: true }).lean(),
+      ResourceType.find({ isActive: true }).lean()
+    ]);
+  } catch (err) {
+    console.error("SEO resource detail fallback:", err.message);
+    return { notFound: true };
+  }
+
+  if (!resource) {
+    return { notFound: true };
+  }
+
+  let relatedItems = [];
+  try {
+    relatedItems = await Resource.find({
+      isPublished: true,
+      subject: resource.subject,
+      _id: { $ne: resource._id }
+    })
+      .sort({ year: -1, createdAt: -1 })
+      .limit(6)
+      .select("title type subject year medium driveUrl clickCount")
+      .lean();
+  } catch {}
+
+  const subjectMap = new Map(subjects.map((s) => [s.name, s]));
+  const typeMap = new Map(typeDocs.map((t) => [t.name, t.cssClass]));
+  const subjectObj = subjectMap.get(resource.subject) || null;
+  const subjectCode = subjectObj?.code || "TECH";
+  const subjectSlug = subjectObj?.slug || "";
+  const canonicalUrl = `${siteUrl}/resources/${encodeURIComponent(resource._id)}`;
+
+  const yearLabel = resource.year ? ` (${resource.year})` : "";
+  const pageTitle = `${resource.title} — ${subjectCode} ${resource.type} | TechPath`;
+  const description = resource.description
+    ? `${resource.description} ${resource.subject} (${subjectCode}) ${resource.type} in ${resource.medium} medium${yearLabel}.`
+    : `Download ${resource.title} for ${resource.subject} (${subjectCode}) in ${resource.medium} medium${yearLabel} on TechPath.`;
+
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "LearningResource",
+      name: resource.title,
+      learningResourceType: resource.type,
+      educationalLevel: "G.C.E. Advanced Level (A/L)",
+      inLanguage: resource.medium,
+      about: resource.subject,
+      url: canonicalUrl,
+      isAccessibleForFree: true,
+      provider: { "@type": "EducationalOrganization", name: "TechPath", url: `${siteUrl}/` }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
+        { "@type": "ListItem", position: 2, name: "Resources", item: `${siteUrl}/resources` },
+        ...(subjectSlug
+          ? [{ "@type": "ListItem", position: 3, name: resource.subject, item: `${siteUrl}/subjects/${encodeURIComponent(subjectSlug)}` }]
+          : []),
+        { "@type": "ListItem", position: subjectSlug ? 4 : 3, name: resource.title, item: canonicalUrl }
+      ]
+    }
+  ];
+
+  let html = readTemplate("resource.html");
+  html = injectSeoBlock(html, {
+    title: pageTitle,
+    description,
+    canonicalUrl,
+    structuredData
+  });
+
+  html = replaceElementInner(html, "resourceOverline", escapeHtml(`${resource.subject} • ${resource.type}`));
+  html = replaceElementInner(html, "resourceTitle", escapeHtml(resource.title));
+  html = replaceElementInner(html, "resourceSummary", escapeHtml(description));
+  html = replaceElementInner(html, "resourceTypeMeta", escapeHtml(resource.type));
+  html = replaceElementInner(html, "resourceMediumMeta", escapeHtml(resource.medium));
+  html = replaceElementInner(html, "resourceYearMeta", escapeHtml(resource.year ? String(resource.year) : "All years"));
+  html = replaceElementInner(html, "resourceCodeBadge", escapeHtml(subjectCode));
+  html = replaceElementInner(html, "resourceSubjectBadge", escapeHtml(resource.subject));
+  html = replaceElementInner(html, "relatedHeading", `More ${escapeHtml(subjectCode)} materials`);
+
+  html = html.replace(
+    /<a class="button primary" id="resourceDriveBtn"[^>]*>/i,
+    `<a class="button primary" id="resourceDriveBtn" href="/api/resources/${escapeHtml(encodeURIComponent(resource._id))}/open" target="_blank" rel="noopener noreferrer">`
+  );
+
+  if (subjectSlug) {
+    html = html.replace(
+      /<a class="button secondary" id="resourceSubjectBtn"[^>]*>/i,
+      `<a class="button secondary" id="resourceSubjectBtn" href="/subjects/${escapeHtml(encodeURIComponent(subjectSlug))}">`
+    );
+    html = html.replace(
+      /<a class="back-link" id="resourceBackLink"[^>]*>/i,
+      `<a class="back-link" id="resourceBackLink" href="/subjects/${escapeHtml(encodeURIComponent(subjectSlug))}">`
+    );
+    html = replaceElementInner(html, "resourceBackLink", `&#8592; Back to ${escapeHtml(subjectObj.name)}`);
+  }
+
+  if (subjectObj?.colorClass) {
+    html = html.replace(
+      /<div class="subject-badge reveal" id="resourceBadge">/i,
+      `<div class="subject-badge reveal ${escapeHtml(subjectObj.colorClass)}" id="resourceBadge">`
+    );
+  }
+
+  if (relatedItems.length) {
+    html = replaceElementInner(
+      html,
+      "relatedResourceGrid",
+      buildResourcePreviewCards(relatedItems, typeMap, subjectMap)
     );
   }
 
@@ -580,7 +776,6 @@ async function renderUniversityPage(rawCode = "") {
       html = injectSeoBlock(html, {
         title: `${uni.name} (${uni.shortName}) Technology Degrees | TechPath`,
         description,
-        keywords: `${uni.name}, ${uni.shortName}, Sri Lanka technology degree, BET, BSc Technology, A/L Technology university`,
         canonicalUrl,
         structuredData
       });
@@ -676,8 +871,6 @@ async function renderUniversityPage(rawCode = "") {
   html = injectSeoBlock(html, {
     title: "Universities & Technology Degrees in Sri Lanka | TechPath",
     description,
-    keywords:
-      "Sri Lanka state universities, technology degree courses, Bachelor of Engineering Technology, Bachelor of Biosystems Technology, A/L Technology universities",
     canonicalUrl,
     structuredData
   });
@@ -702,58 +895,101 @@ async function renderUniversityPage(rawCode = "") {
   return { notFound: false, html };
 }
 
+function toLastMod(value) {
+  if (!value) return null;
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString().slice(0, 10);
+}
+
+function maxLastMod(values) {
+  let maxMs = null;
+  for (const v of values) {
+    if (!v) continue;
+    const d = v instanceof Date ? v : new Date(v);
+    const ms = d.getTime();
+    if (!Number.isNaN(ms) && (maxMs === null || ms > maxMs)) {
+      maxMs = ms;
+    }
+  }
+  return maxMs === null ? null : new Date(maxMs).toISOString().slice(0, 10);
+}
+
 /**
- * Generate dynamic XML sitemap from published Subjects and Universities in MongoDB.
+ * Generate dynamic XML sitemap from published Subjects, Resources, and Universities in MongoDB.
  */
 async function generateSitemapXml() {
   const siteUrl = getSiteUrl();
-  const today = new Date().toISOString().slice(0, 10);
 
-  let subjects = [];
-  let universities = [];
-  let latestResource = null;
+  const results = await Promise.allSettled([
+    Subject.find({ isPublished: true }).sort({ order: 1, name: 1 }).select("name slug updatedAt").lean(),
+    University.find({ isPublished: true }).sort({ order: 1, name: 1 }).select("code updatedAt").lean(),
+    Resource.find({ isPublished: true }).sort({ updatedAt: -1 }).select("_id subject updatedAt").lean(),
+    Setting.findOne({ key: "site" }).select("updatedAt").lean()
+  ]);
 
-  try {
-    [subjects, universities, latestResource] = await Promise.all([
-      Subject.find({ isPublished: true }).sort({ order: 1, name: 1 }).select("slug updatedAt").lean(),
-      University.find({ isPublished: true }).sort({ order: 1, name: 1 }).select("code updatedAt").lean(),
-      Resource.findOne({ isPublished: true }).sort({ updatedAt: -1 }).select("updatedAt").lean()
-    ]);
-  } catch (err) {
-    console.error("Sitemap generation fallback:", err.message);
+  const subjects = results[0].status === "fulfilled" ? results[0].value : [];
+  const universities = results[1].status === "fulfilled" ? results[1].value : [];
+  const resources = results[2].status === "fulfilled" ? results[2].value : [];
+  const settings = results[3].status === "fulfilled" ? results[3].value : null;
+
+  results.forEach((r, idx) => {
+    if (r.status === "rejected") {
+      console.error(`Sitemap query [${idx}] failed:`, r.reason?.message || r.reason);
+    }
+  });
+
+  const latestResBySubject = new Map();
+  for (const r of resources) {
+    if (!r.subject || !r.updatedAt) continue;
+    const prev = latestResBySubject.get(r.subject);
+    if (!prev || new Date(r.updatedAt) > new Date(prev)) {
+      latestResBySubject.set(r.subject, r.updatedAt);
+    }
   }
 
-  const latestResDate = latestResource?.updatedAt
-    ? new Date(latestResource.updatedAt).toISOString().slice(0, 10)
-    : today;
+  const latestResourceMod = maxLastMod(resources.map((r) => r.updatedAt));
+  const latestUniMod = maxLastMod(universities.map((u) => u.updatedAt));
+  const homeMod = maxLastMod([
+    ...resources.map((r) => r.updatedAt),
+    ...subjects.map((s) => s.updatedAt),
+    ...universities.map((u) => u.updatedAt),
+    settings?.updatedAt
+  ]);
 
   const urls = [
-    { loc: `${siteUrl}/`, lastmod: latestResDate, changefreq: "weekly", priority: "1.0" },
-    { loc: `${siteUrl}/resources`, lastmod: latestResDate, changefreq: "daily", priority: "0.9" },
+    { loc: `${siteUrl}/`, lastmod: homeMod, changefreq: "weekly", priority: "1.0" },
+    { loc: `${siteUrl}/resources`, lastmod: latestResourceMod, changefreq: "daily", priority: "0.9" },
     ...subjects.map((s) => ({
       loc: `${siteUrl}/subjects/${encodeURIComponent(s.slug)}`,
-      lastmod: s.updatedAt ? new Date(s.updatedAt).toISOString().slice(0, 10) : latestResDate,
+      lastmod: maxLastMod([s.updatedAt, latestResBySubject.get(s.name)]),
       changefreq: "weekly",
       priority: "0.85"
     })),
-    { loc: `${siteUrl}/universities`, lastmod: today, changefreq: "monthly", priority: "0.8" },
+    ...resources.map((r) => ({
+      loc: `${siteUrl}/resources/${encodeURIComponent(r._id)}`,
+      lastmod: toLastMod(r.updatedAt),
+      changefreq: "monthly",
+      priority: "0.7"
+    })),
+    { loc: `${siteUrl}/universities`, lastmod: latestUniMod, changefreq: "monthly", priority: "0.8" },
     ...universities.map((u) => ({
       loc: `${siteUrl}/universities/${encodeURIComponent(u.code)}`,
-      lastmod: u.updatedAt ? new Date(u.updatedAt).toISOString().slice(0, 10) : today,
+      lastmod: toLastMod(u.updatedAt),
       changefreq: "monthly",
       priority: "0.75"
     }))
   ];
 
   const entries = urls
-    .map(
-      (u) => `  <url>
-    <loc>${escapeHtml(u.loc)}</loc>
-    <lastmod>${escapeHtml(u.lastmod)}</lastmod>
+    .map((u) => {
+      const lastmodLine = u.lastmod ? `\n    <lastmod>${escapeHtml(u.lastmod)}</lastmod>` : "";
+      return `  <url>
+    <loc>${escapeHtml(u.loc)}</loc>${lastmodLine}
     <changefreq>${escapeHtml(u.changefreq)}</changefreq>
     <priority>${escapeHtml(u.priority)}</priority>
-  </url>`
-    )
+  </url>`;
+    })
     .join("\n");
 
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`;
@@ -779,6 +1015,7 @@ module.exports = {
   renderHomePage,
   renderResourcesPage,
   renderSubjectPage,
+  renderResourceDetailPage,
   renderUniversityPage,
   generateSitemapXml,
   generateRobotsTxt

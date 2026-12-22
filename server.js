@@ -21,6 +21,7 @@ const {
   renderHomePage,
   renderResourcesPage,
   renderSubjectPage,
+  renderResourceDetailPage,
   renderUniversityPage,
   generateSitemapXml,
   generateRobotsTxt
@@ -141,10 +142,23 @@ app.get("/", async (_req, res, next) => {
   }
 });
 
-app.get(["/resources", "/resources/"], async (_req, res, next) => {
+app.get(["/resources", "/resources/"], async (req, res, next) => {
   try {
-    const html = await renderResourcesPage();
+    const html = await renderResourcesPage(req.query);
     return res.type("html").send(html);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+app.get("/resources/:id", async (req, res, next) => {
+  try {
+    const result = await renderResourceDetailPage(req.params.id);
+    if (result.notFound) {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      return res.status(404).sendFile(path.join(publicDir, "404.html"));
+    }
+    return res.type("html").send(result.html);
   } catch (err) {
     return next(err);
   }

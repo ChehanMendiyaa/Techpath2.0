@@ -2585,3 +2585,23 @@ a.subject-card {
   display: block;
   text-decoration: none;
 }
+
+.resource-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+.resource-title-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+a.page-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.page-btn.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  pointer-events: none;
+}
