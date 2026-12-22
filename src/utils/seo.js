@@ -224,6 +224,12 @@ async function renderHomePage() {
       name: "TechPath",
       url: `${siteUrl}/`,
       logo: `${siteUrl}/techpath.png`,
+      email: "contact@techpath.site",
+      contactPoint: {
+        "@type": "ContactPoint",
+        email: "contact@techpath.site",
+        contactType: "customer support"
+      },
       description: "Free Sri Lankan G.C.E. A/L Technology stream learning resource hub.",
       areaServed: { "@type": "Country", name: "Sri Lanka" }
     }
