@@ -75,6 +75,7 @@ window.TechPath = (function () {
     const cls = typeClass(item.type);
     const code = subjectCode(item.subject);
     const delay = Math.min(index, 12) * 45;
+    const detailHref = item._id ? `/resources/${encodeURIComponent(item._id)}` : "/resources";
     const href = item._id ? `/api/resources/${encodeURIComponent(item._id)}/open` : safeUrl(item.driveUrl);
     const clicksBadge =
       typeof item.clickCount === "number" && item.clickCount > 0
@@ -94,7 +95,7 @@ window.TechPath = (function () {
         </div>
         <div class="resource-body">
           <p>${escapeHtml(item.subject)}</p>
-          <h3>${escapeHtml(item.title)}</h3>
+          <h3><a class="resource-title-link" href="${escapeHtml(detailHref)}">${escapeHtml(item.title)}</a></h3>
           <div class="resource-meta">
             <span>${escapeHtml(item.medium)}</span>
             <span>PDF / Drive</span>

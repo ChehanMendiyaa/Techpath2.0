@@ -71,7 +71,7 @@ async function renderLibrary(page = 1) {
   if (subjectFilter.value !== "All") params.set("subject", subjectFilter.value);
   if (mediumFilter.value !== "All") params.set("medium", mediumFilter.value);
 
-  renderLoadingSkeleton(grid, 6);
+  if (!grid.children.length) renderLoadingSkeleton(grid, 6);
   emptyState.hidden = true;
 
   try {
@@ -97,14 +97,25 @@ function renderPagination(page, totalPages) {
     pagination.innerHTML = "";
     return;
   }
-  pagination.innerHTML = `
-    <button type="button" class="page-btn" ${page <= 1 ? "disabled" : ""} data-page="${page - 1}">&#8592; Prev</button>
-    <span class="page-indicator">Page <b>${escapeHtml(page)}</b> of <b>${escapeHtml(totalPages)}</b></span>
-    <button type="button" class="page-btn" ${page >= totalPages ? "disabled" : ""} data-page="${page + 1}">Next &#8594;</button>`;
+  const pageUrl = (p) => (p <= 1 ? "/resources" : `/resources?page=${p}`);
+  const prevHtml =
+    page <= 1
+      ? `<span class="page-btn disabled" aria-disabled="true">&#8592; Prev</span>`
+      : `<a class="page-btn" href="${pageUrl(page - 1)}" data-page="${page - 1}">&#8592; Prev</a>`;
+  const nextHtml =
+    page >= totalPages
+      ? `<span class="page-btn disabled" aria-disabled="true">Next &#8594;</span>`
+      : `<a class="page-btn" href="${pageUrl(page + 1)}" data-page="${page + 1}">Next &#8594;</a>`;
 
-  pagination.querySelectorAll("[data-page]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const next = Number(btn.dataset.page);
+  pagination.innerHTML = `
+    ${prevHtml}
+    <span class="page-indicator">Page <b>${escapeHtml(page)}</b> of <b>${escapeHtml(totalPages)}</b></span>
+    ${nextHtml}`;
+
+  pagination.querySelectorAll("a[data-page]").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      const next = Number(link.dataset.page);
       if (next >= 1 && next <= totalPages) {
         renderLibrary(next);
         document.querySelector("#library")?.scrollIntoView({ behavior: "smooth" });
@@ -146,8 +157,11 @@ document.querySelector("#clearFilters").addEventListener("click", () => {
   const urlParams = new URLSearchParams(window.location.search);
   const initialType = urlParams.get("type");
   const initialSubject = urlParams.get("subject");
+  const initialQuery = urlParams.get("q");
+  const initialPage = Math.max(1, parseInt(urlParams.get("page"), 10) || 1);
+  if (initialQuery) search.value = initialQuery;
   if (initialSubject) subjectFilter.value = initialSubject;
   if (initialType) setResourceType(initialType);
 
-  renderLibrary(1);
+  renderLibrary(initialPage);
 })();
